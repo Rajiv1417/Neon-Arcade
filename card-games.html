@@ -2,87 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
 <title>Neon Arcade — Card Room</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{--cyan:#00f0ff;--pink:#ff007f;--bg:#080d18}*{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 10% 0%,#07313b 0,transparent 32%),radial-gradient(circle at 90% 90%,#32102c 0,transparent 35%),var(--bg);color:#f8fafc;font-family:Inter,sans-serif}
-.arcade{font-family:Orbitron,sans-serif}.glass{background:#111b2bd9;border:1px solid #33415599;backdrop-filter:blur(12px)}
-.btn{border:1px solid #475569;background:#172337;border-radius:12px;padding:10px 16px;font-weight:700;transition:.15s}.btn:hover{border-color:var(--cyan);transform:translateY(-1px)}.primary{background:linear-gradient(110deg,#00cfe8,#a855f7);color:#07111c;border:0}
-.playcard{width:clamp(62px,13vw,92px);height:clamp(88px,18vw,128px);border-radius:12px;background:#f8fafc;color:#111827;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(23px,5vw,36px);font-weight:800;box-shadow:0 8px 22px #0006;position:relative}
-.playcard.red{color:#dc2626}.playcard.back{background:repeating-linear-gradient(45deg,#12233d,#12233d 5px,#1d4260 5px,#1d4260 10px);border:4px solid #e2e8f0;color:#e2e8f0}
-.playcard .corner{position:absolute;top:5px;left:7px;font-size:12px;line-height:1.05}.playcard .corner.bottom{top:auto;left:auto;bottom:5px;right:7px;transform:rotate(180deg)}
-.tile{background:#15243a;border:1px solid #334155;border-radius:15px;padding:13px}.tile:disabled{opacity:.45;cursor:not-allowed}
-.game{display:none}.game.active{display:block}.muted{color:#94a3b8}.glow{box-shadow:0 0 25px #00f0ff24}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cards/core.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
 <body>
-<header class="sticky top-0 z-10 border-b border-slate-800 bg-[#080d18ed] backdrop-blur">
- <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-  <a href="./" class="text-xs text-cyan-300 font-bold">← MAIN ARCADE</a>
-  <div class="arcade text-sm sm:text-base font-extrabold tracking-widest">NEON <span class="text-fuchsia-400">CARD ROOM</span></div>
-  <span class="text-xs text-slate-500">3 GAMES</span>
- </div>
-</header>
-<main class="max-w-5xl mx-auto px-4 py-8">
- <section id="lobby">
-  <div class="text-center mb-8"><p class="text-cyan-300 text-xs font-bold tracking-[.3em] mb-2">SHUFFLE • DEAL • PLAY</p><h1 class="arcade text-3xl sm:text-5xl font-black">PICK YOUR <span class="text-fuchsia-400">GAME</span></h1><p class="muted mt-3 text-sm">A little luck. A little strategy. All neon.</p></div>
-  <div class="grid sm:grid-cols-3 gap-4">
-   <button class="tile text-left glow" onclick="openGame('blackjack')"><div class="text-4xl mb-4">🂡</div><div class="arcade text-sm text-cyan-300">BLACKJACK</div><p class="muted text-xs mt-2">Beat the dealer. Get as close to 21 as you can without going over.</p><span class="inline-block mt-4 text-xs font-bold text-white">PLAY →</span></button>
-   <button class="tile text-left glow" onclick="openGame('memory')"><div class="text-4xl mb-4">🃏</div><div class="arcade text-sm text-fuchsia-300">MEMORY MATCH</div><p class="muted text-xs mt-2">Flip the cards, remember the positions and find every matching pair.</p><span class="inline-block mt-4 text-xs font-bold text-white">PLAY →</span></button>
-   <button class="tile text-left glow" onclick="openGame('higher')"><div class="text-4xl mb-4">♠️</div><div class="arcade text-sm text-amber-300">HIGHER OR LOWER</div><p class="muted text-xs mt-2">Predict whether the next card will be higher or lower. Build a streak.</p><span class="inline-block mt-4 text-xs font-bold text-white">PLAY →</span></button>
+<div id="app">
+  <div class="topbar">
+    <button class="tb" id="tbBack" aria-label="Back">←</button>
+    <div class="ttl arc" id="tbTitle">NEON CARD ROOM</div>
+    <button class="tb" id="tbRules">Rules</button>
+    <button class="tb" id="tbSnd" aria-label="Sound">🔊</button>
   </div>
- </section>
-
- <section id="blackjack" class="game glass rounded-2xl p-4 sm:p-7">
-  <button class="text-xs text-cyan-300 font-bold mb-5" onclick="back()">← CARD ROOM</button><div class="flex flex-wrap justify-between gap-2 items-center"><h2 class="arcade text-xl text-cyan-300">BLACKJACK</h2><div class="text-sm">Chips: <b id="bjChips" class="text-amber-300">100</b></div></div>
-  <div class="rounded-2xl bg-[#0c392e] border border-emerald-700/60 p-4 sm:p-6 mt-5 space-y-5">
-   <div><div class="text-xs text-emerald-100/70 mb-2">DEALER <span id="bjDealerScore"></span></div><div id="bjDealer" class="flex gap-2 flex-wrap min-h-[92px]"></div></div>
-   <div class="border-t border-emerald-700/60"></div>
-   <div><div class="text-xs text-emerald-100/70 mb-2">YOU <span id="bjPlayerScore"></span></div><div id="bjPlayer" class="flex gap-2 flex-wrap min-h-[92px]"></div></div>
-  </div>
-  <div id="bjMsg" class="text-center text-sm font-bold mt-4 min-h-6 text-amber-300">Place your bet and deal.</div>
-  <div class="flex flex-wrap justify-center gap-2 mt-3"><label class="text-xs muted self-center">Bet <select id="bjBet" class="bg-slate-900 border border-slate-600 rounded-lg p-2 text-white"><option>10</option><option>20</option><option>25</option><option>50</option></select></label><button id="bjDeal" class="btn primary" onclick="bjStart()">DEAL</button><button id="bjHit" class="btn" onclick="bjHit()" disabled>HIT</button><button id="bjStand" class="btn" onclick="bjStand()" disabled>STAND</button></div>
-  <p class="muted text-xs text-center mt-4">Dealer stands on 17. Blackjack pays 3:2. Chips reset when the page reloads.</p>
- </section>
-
- <section id="memory" class="game glass rounded-2xl p-4 sm:p-7">
-  <button class="text-xs text-cyan-300 font-bold mb-5" onclick="back()">← CARD ROOM</button><h2 class="arcade text-xl text-fuchsia-300">MEMORY MATCH</h2>
-  <div class="flex flex-wrap gap-4 text-sm mt-3"><span>Moves: <b id="memMoves">0</b></span><span>Pairs: <b id="memPairs">0 / 8</b></span><span>Time: <b id="memTime">0:00</b></span></div>
-  <div id="memGrid" class="grid grid-cols-4 gap-2 sm:gap-3 max-w-xl mx-auto my-6"></div>
-  <div class="text-center"><button class="btn primary" onclick="memStart()">SHUFFLE & RESTART</button><p id="memMsg" class="text-sm text-emerald-300 mt-3 min-h-5"></p></div>
- </section>
-
- <section id="higher" class="game glass rounded-2xl p-4 sm:p-7 text-center">
-  <button class="text-xs text-cyan-300 font-bold mb-5 block" onclick="back()">← CARD ROOM</button><h2 class="arcade text-xl text-amber-300">HIGHER OR LOWER</h2><p class="muted text-sm mt-2">Will the next card be higher or lower?</p>
-  <div class="flex justify-center items-center gap-5 sm:gap-10 my-8"><div><p class="muted text-xs mb-2">CURRENT CARD</p><div id="hlCurrent" class="playcard">A<span>♠</span></div></div><div class="text-2xl text-slate-500">?</div><div><p class="muted text-xs mb-2">NEXT CARD</p><div id="hlNext" class="playcard back">?</div></div></div>
-  <div class="flex justify-center gap-3"><button id="hlLower" class="btn" onclick="hlGuess('lower')">↓ LOWER</button><button id="hlHigher" class="btn primary" onclick="hlGuess('higher')">↑ HIGHER</button></div>
-  <div class="mt-5 text-sm">Streak: <b id="hlStreak" class="text-amber-300">0</b> · Best: <b id="hlBest" class="text-cyan-300">0</b></div><p id="hlMsg" class="text-sm mt-3 min-h-5"></p><button class="btn mt-3" onclick="hlStart()">NEW ROUND</button>
- </section>
-</main>
-<script>
-const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-function deck(){let d=[];for(let s of suits)for(let i=0;i<13;i++)d.push({r:ranks[i],s,v:i+1});return d.sort(()=>Math.random()-.5)}
-function cardHTML(c,hide=false){if(hide)return '<div class="playcard back">✦</div>';let red=c.s==='♥'||c.s==='♦';return '<div class="playcard '+(red?'red':'')+'"><span class="corner">'+c.r+'<br>'+c.s+'</span>'+c.s+'<span class="corner bottom">'+c.r+'<br>'+c.s+'</span></div>'}
-function openGame(id){document.getElementById('lobby').style.display='none';document.querySelectorAll('.game').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='memory')memStart();if(id==='higher')hlStart();if(id==='blackjack')bjRender()}
-function back(){document.querySelectorAll('.game').forEach(x=>x.classList.remove('active'));document.getElementById('lobby').style.display='block'}
-let bjDeck=[],bjP=[],bjD=[],bjDone=true,bjChips=100,bjBet=10;
-function bjValue(hand){let sum=0,aces=0;hand.forEach(c=>{if(c.v===1){sum+=11;aces++}else sum+=Math.min(c.v,10)});while(sum>21&&aces){sum-=10;aces--}return sum}
-function bjRender(hide=true){document.getElementById('bjChips').textContent=bjChips;document.getElementById('bjPlayer').innerHTML=bjP.map(c=>cardHTML(c)).join('');document.getElementById('bjDealer').innerHTML=bjD.map((c,i)=>cardHTML(c,hide&&i===1)).join('');document.getElementById('bjPlayerScore').textContent=bjP.length?'('+bjValue(bjP)+')':'';document.getElementById('bjDealerScore').textContent=bjD.length?'('+(hide?'?':bjValue(bjD))+')':'';document.getElementById('bjHit').disabled=bjDone;document.getElementById('bjStand').disabled=bjDone;document.getElementById('bjDeal').disabled=!bjDone||bjChips<10}
-function bjStart(){if(!bjDone)return;bjBet=Number(document.getElementById('bjBet').value);if(bjBet>bjChips){document.getElementById('bjMsg').textContent='Not enough chips.';return}bjChips-=bjBet;bjDeck=deck();bjP=[bjDeck.pop(),bjDeck.pop()];bjD=[bjDeck.pop(),bjDeck.pop()];bjDone=false;document.getElementById('bjMsg').textContent='Your move.';if(bjValue(bjP)===21)bjStand();else bjRender()}
-function bjHit(){if(bjDone)return;bjP.push(bjDeck.pop());if(bjValue(bjP)>21)bjFinish('Bust! Dealer wins.');else if(bjValue(bjP)===21)bjStand();else bjRender()}
-function bjStand(){if(bjDone)return;while(bjValue(bjD)<17)bjD.push(bjDeck.pop());let p=bjValue(bjP),d=bjValue(bjD);if(p>21)bjFinish('Bust! Dealer wins.');else if(d>21||p>d){let win=p===21&&bjP.length===2?Math.floor(bjBet*2.5):bjBet*2;bjChips+=win;bjFinish('You win! +'+(win-bjBet)+' chips.')}else if(p===d){bjChips+=bjBet;bjFinish('Push — bet returned.')}else bjFinish('Dealer wins.')}
-function bjFinish(msg){bjDone=true;document.getElementById('bjMsg').textContent=msg;bjRender(false)}
-let memCards=[],memOpen=[],memMatched=[],memMoves=0,memSeconds=0,memClock=null,memLock=false;
-function memStart(){clearInterval(memClock);memCards=['🍒','🍋','🍇','🍉','⭐','🎲','💎','🔔'];memCards=[...memCards,...memCards].sort(()=>Math.random()-.5);memOpen=[];memMatched=[];memMoves=0;memSeconds=0;memLock=false;memDraw();document.getElementById('memMsg').textContent='Find all 8 pairs.';memClock=setInterval(()=>{memSeconds++;document.getElementById('memTime').textContent=Math.floor(memSeconds/60)+':'+String(memSeconds%60).padStart(2,'0')},1000)}
-function memDraw(){document.getElementById('memMoves').textContent=memMoves;document.getElementById('memPairs').textContent=memMatched.length/2+' / 8';document.getElementById('memGrid').innerHTML=memCards.map((c,i)=>'<button class="tile aspect-[3/4] text-3xl sm:text-4xl" '+(memMatched.includes(i)||memOpen.includes(i)?'disabled':'')+' onclick="memFlip('+i+')">'+(memMatched.includes(i)||memOpen.includes(i)?c:'🂠')+'</button>').join('')}
-function memFlip(i){if(memLock||memOpen.includes(i)||memMatched.includes(i))return;memOpen.push(i);memDraw();if(memOpen.length===2){memMoves++;memLock=true;let [a,b]=memOpen;if(memCards[a]===memCards[b]){memMatched.push(a,b);memOpen=[];memLock=false;memDraw();if(memMatched.length===16){clearInterval(memClock);document.getElementById('memMsg').textContent='🎉 Perfect match! Completed in '+memMoves+' moves.'}}else setTimeout(()=>{memOpen=[];memLock=false;memDraw()},750)}}
-let hlDeck=[],hlCurrent=null,hlStreak=0,hlBest=0;
-function hlStart(){hlDeck=deck();hlCurrent=hlDeck.pop();hlStreak=0;document.getElementById('hlStreak').textContent='0';document.getElementById('hlMsg').textContent='Make your prediction.';document.getElementById('hlNext').className='playcard back';document.getElementById('hlNext').textContent='?';hlShow()}
-function hlShow(){document.getElementById('hlCurrent').outerHTML='<div id="hlCurrent">'+cardHTML(hlCurrent)+'</div>';document.getElementById('hlBest').textContent=hlBest}
-function hlGuess(direction){if(!hlDeck.length){document.getElementById('hlMsg').textContent='Deck finished — start a new round.';return}let next=hlDeck.pop(),a=hlCurrent.v,b=next.v;document.getElementById('hlNext').outerHTML='<div id="hlNext">'+cardHTML(next)+'</div>';let correct=a===b||((direction==='higher'&&b>a)||(direction==='lower'&&b<a));if(correct){hlStreak++;hlBest=Math.max(hlBest,hlStreak);document.getElementById('hlMsg').textContent=a===b?'Tie — streak preserved.':'Correct! Keep going.';document.getElementById('hlMsg').className='text-sm mt-3 min-h-5 text-emerald-300'}else{document.getElementById('hlMsg').textContent='Not quite — streak ended.';document.getElementById('hlMsg').className='text-sm mt-3 min-h-5 text-rose-300';hlStreak=0}hlCurrent=next;document.getElementById('hlStreak').textContent=hlStreak;hlShow();if(!hlDeck.length){document.getElementById('hlMsg').textContent+=' Deck finished.'}}
-hlStart();
-</script>
-</body></html>
+  <div class="view on" id="vLobby"></div>
+  <div class="view" id="vSetup"></div>
+  <div class="view" id="vRoom"></div>
+  <div class="view" id="vJoin"></div>
+  <div class="view" id="vPlay"></div>
+</div>
+<script src="cards/core.js"></script>
+<script src="cards/games/solitaire.js"></script>
+<script src="cards/games/party.js"></script>
+<script src="cards/games/rummy.js"></script>
+<script src="cards/games/teams.js"></script>
+<script src="cards/games/bidtricks.js"></script>
+<script src="cards/games/seep.js"></script>
+<script src="cards/app.js"></script>
+</body>
+</html>
