@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       KS: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+      VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,7 +33,6 @@ jobs:
 
       - name: Create Android project + native WiFi plugin
         working-directory: app
-        env: { VERSION_CODE: '${{ github.run_number }}' }
         run: |
           npx cap add android
           bash native/patch-android.sh
@@ -59,6 +59,6 @@ jobs:
         with:
           tag_name: apk-${{ github.run_number }}
           name: Neon Arcade APK (build ${{ github.run_number }})
-          body: Download NeonArcade.apk on your Android phone and install it (allow "Install unknown apps").
+          body: Download NeonArcade.apk on your Android phone and install it (allow "Install unknown apps"). Already have the app? It will offer this update automatically.
           files: NeonArcade.apk
           make_latest: true
