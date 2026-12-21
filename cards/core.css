@@ -111,3 +111,5 @@ table.sc td:first-child,table.sc th:first-child{text-align:left}
 .coin{display:inline-flex;align-items:center;gap:4px;font-weight:900;color:var(--gold)}
 @media (max-width:520px){.seat{width:78px}.av{width:34px;height:34px;font-size:13px}.topbar .ttl{font-size:12px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body.ns-pad #app{height:calc(100dvh - 66px - env(safe-area-inset-bottom))}

@@ -11,6 +11,8 @@ function setView(v, push = true) {
   if (push) history.pushState({ v }, '');
   $('#tbTitle').innerHTML = v === 'lobby' ? 'NEON <span style="color:var(--pink)">CARD ROOM</span>' : esc(S.G?.name || 'CARD ROOM').toUpperCase();
   $('#tbRules').style.visibility = (v === 'lobby' || v === 'join') ? 'hidden' : 'visible';
+  window.NeonShell?.show(v === 'lobby' || v === 'join');
+  $('#tbBack').style.visibility = v === 'lobby' ? 'hidden' : 'visible';
 }
 function soundBtn() { $('#tbSnd').textContent = store.get('snd', true) ? '🔊' : '🔇' }
 
@@ -22,11 +24,10 @@ function renderLobby() {
    <div class="row" style="justify-content:center"><button class="btn gold" id="lbJoin">🔗 Join a Room</button><button class="btn sm" id="lbName">👤 ${esc(store.get('name', 'Set name'))}</button></div></div>
    ${CATS.map(([c, t]) => `<div class="sect">${t}</div><div class="grid">${Object.values(GAMES).filter(g => g.cat === c).sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map(tile).join('')}</div>`).join('')}
    <p class="mut" style="font-size:11px;text-align:center;margin:22px 0 8px">Chips are virtual — no real money. Offline WiFi/Hotspot play needs the Android app.</p>
-   ${Lan.avail() ? `<p style="text-align:center;margin:0 0 14px"><button class="btn sm" id="lbUpd">⬆ Check for updates · build ${window.appBuild ? window.appBuild() : '?'}</button></p>` : ''}</div>`;
+   </div>`;
   $$('.gtile', $('#vLobby')).forEach(b => b.onclick = () => openSetup(GAMES[b.dataset.g]));
   $('#lbJoin').onclick = openJoin;
   $('#lbName').onclick = async () => { await askName(true); renderLobby() };
-  if ($('#lbUpd')) $('#lbUpd').onclick = async () => { $('#lbUpd').textContent = 'Checking…'; const m = await window.checkAppUpdate?.(true); toast(m || 'Done'); renderLobby() };
 }
 
 /* ---------- setup ---------- */
@@ -238,6 +239,7 @@ function showRules() {
   setTimeout(() => { const c = $('#fastChk'); if (c) c.onchange = () => store.set('fast', c.checked) }, 0);
 }
 
+window.goLobbyNow = () => { if (curView !== 'lobby') { cleanup(); setView('lobby'); renderLobby() } };
 /* ---------- boot ---------- */
 addEventListener('DOMContentLoaded', () => {
   $('#tbBack').onclick = () => history.back();
@@ -256,4 +258,6 @@ addEventListener('DOMContentLoaded', () => {
   addEventListener('resize', () => { if (curView === 'play' && S.view && !S.G.solo) showView(S.view) });
   const q = new URLSearchParams(location.search);
   if (q.get('game') && GAMES[q.get('game')]) openSetup(GAMES[q.get('game')]);
+  if (q.get('join')) openJoin();
+  window.NeonShell?.show(curView === 'lobby' || curView === 'join');
 });
