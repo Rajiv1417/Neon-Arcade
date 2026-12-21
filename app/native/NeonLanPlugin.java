@@ -1,6 +1,8 @@
 package com.rajiv.neonarcade;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.net.wifi.WifiManager;
 
 import com.getcapacitor.JSArray;
@@ -285,6 +287,19 @@ public class NeonLanPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("ips", ipList());
         call.resolve(r);
+    }
+
+    /* opens a link (e.g. the new APK) in the phone's browser / download manager */
+    @PluginMethod
+    public void openUrl(PluginCall call) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(call.getString("url", "")));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
     }
 
     /* ---------------- helpers ---------------- */

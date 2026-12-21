@@ -21,10 +21,12 @@ function renderLobby() {
    <p class="mut" style="font-size:13px;margin:4px 0 12px">Computer ke saath khelo, ya doston ke phones ko room code se jodo.</p>
    <div class="row" style="justify-content:center"><button class="btn gold" id="lbJoin">🔗 Join a Room</button><button class="btn sm" id="lbName">👤 ${esc(store.get('name', 'Set name'))}</button></div></div>
    ${CATS.map(([c, t]) => `<div class="sect">${t}</div><div class="grid">${Object.values(GAMES).filter(g => g.cat === c).sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map(tile).join('')}</div>`).join('')}
-   <p class="mut" style="font-size:11px;text-align:center;margin:22px 0 8px">Chips are virtual — no real money. Offline WiFi/Hotspot play needs the Android app.</p></div>`;
+   <p class="mut" style="font-size:11px;text-align:center;margin:22px 0 8px">Chips are virtual — no real money. Offline WiFi/Hotspot play needs the Android app.</p>
+   ${Lan.avail() ? `<p style="text-align:center;margin:0 0 14px"><button class="btn sm" id="lbUpd">⬆ Check for updates · build ${window.appBuild ? window.appBuild() : '?'}</button></p>` : ''}</div>`;
   $$('.gtile', $('#vLobby')).forEach(b => b.onclick = () => openSetup(GAMES[b.dataset.g]));
   $('#lbJoin').onclick = openJoin;
   $('#lbName').onclick = async () => { await askName(true); renderLobby() };
+  if ($('#lbUpd')) $('#lbUpd').onclick = async () => { $('#lbUpd').textContent = 'Checking…'; const m = await window.checkAppUpdate?.(true); toast(m || 'Done'); renderLobby() };
 }
 
 /* ---------- setup ---------- */
