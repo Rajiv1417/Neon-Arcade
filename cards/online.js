@@ -5,7 +5,7 @@
 const BROKERS = (() => {
   const b = new URLSearchParams(location.search).get('broker');
   if (b && /^ws:\/\/localhost:\d+/.test(b)) return b.split(',');
-  return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
+  return ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 })();
 const _te = new TextEncoder(), _td = new TextDecoder();
 
