@@ -40,16 +40,40 @@ jobs:
           npx @capacitor/assets generate --android --iconBackgroundColor '#070b16' --splashBackgroundColor '#070b16' || echo "icon generation skipped"
           npx cap sync android
 
-      - name: Use a fixed signing key (so updates install over the old app)
+      - name: Use the fixed signing key (so updates install over the old app)
         if: env.KS != ''
-        run: mkdir -p ~/.android && echo "$KS" | base64 -d > ~/.android/debug.keystore
+        run: |
+          echo "$KS" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/neon.keystore" || { echo "::error::DEBUG_KEYSTORE_B64 is not valid base64 (incomplete copy?)"; exit 1; }
+          echo "keystore bytes: $(wc -c < "$RUNNER_TEMP/neon.keystore")"
+          keytool -list -v -keystore "$RUNNER_TEMP/neon.keystore" -storepass android | grep -m1 "SHA256:" || { echo "::error::Keystore could not be read (incomplete secret?)"; exit 1; }
+          echo "KS_FILE=$RUNNER_TEMP/neon.keystore" >> "$GITHUB_ENV"
+          cat >> app/android/app/build.gradle <<'GRADLE'
+
+          android {
+              signingConfigs {
+                  neon {
+                      storeFile file(System.getenv("KS_FILE"))
+                      storePassword "android"
+                      keyAlias "androiddebugkey"
+                      keyPassword "android"
+                  }
+              }
+              buildTypes { debug { signingConfig signingConfigs.neon } }
+          }
+          GRADLE
+
+      - name: Warn if no signing key
+        if: env.KS == ''
+        run: echo "::warning::DEBUG_KEYSTORE_B64 secret missing — APK signed with a random key; updates will need uninstall"
 
       - name: Build APK
         working-directory: app/android
         run: ./gradlew assembleDebug --no-daemon -q || (echo 'retrying after network hiccup' && sleep 45 && ./gradlew assembleDebug --no-daemon -q)
 
-      - name: Rename
-        run: cp app/android/app/build/outputs/apk/debug/app-debug.apk NeonArcade.apk
+      - name: Rename + show signing certificate
+        run: |
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk NeonArcade.apk
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs NeonArcade.apk | grep -i "SHA-256" || true
 
       - uses: actions/upload-artifact@v4
         with: { name: NeonArcade-apk, path: NeonArcade.apk }
