@@ -285,7 +285,7 @@ function tableHTML(v, o) {
 function trickHTML(trick, v, o = {}) {
   return trick.map((t, i) => {
     const xy = seatXY(t.p, v), rad = xy.ang * Math.PI / 180;
-    const x = 50 + 17 * Math.cos(rad), y = 50 - 19 * Math.sin(rad);
+    const x = 50 + 17 * Math.cos(rad), y = 53 - 15 * Math.sin(rad);
     const cls = o.win && o.win === t.c.id ? 'hl' : '';
     return cardHTML(t.c, { cls, from: 'st-' + t.p, style: `left:calc(${x}% - var(--tcw)/2);top:calc(${y}% - var(--tcw)*.71);z-index:${i + 1}` });
   }).join('');

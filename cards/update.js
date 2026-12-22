@@ -3,7 +3,7 @@
   const REPO = 'Rajiv1417/Neon-Arcade';
   const native = () => { const C = window.Capacitor; return !!(C && (C.isNativePlatform ? C.isNativePlatform() : C.platform === 'android')) };
   const build = () => +(window.APP_BUILD || 0);
-  const css = `.nu-bar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0e172af2;border:1px solid #00f0ff66;box-shadow:0 10px 30px #000a;font:600 13px Inter,system-ui,sans-serif;color:#eef2f8}
+  const css = `.nu-bar{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9999;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:#0e172af2;border:1px solid #00f0ff66;box-shadow:0 10px 30px #000a;font:600 13px Inter,system-ui,sans-serif;color:#eef2f8}
   .nu-bar b{color:#00f0ff}.nu-bar button{font:800 13px Inter,system-ui,sans-serif;border:0;border-radius:10px;padding:8px 12px;cursor:pointer}
   .nu-go{background:linear-gradient(110deg,#00d4ec,#a855f7);color:#06101c}.nu-x{background:#1b2740;color:#cbd5e1}`;
   function openUrl(url) {

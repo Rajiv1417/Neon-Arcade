@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [main, card-room-v2]
-    paths: ['index.html', 'card-games.html', 'cards/**', 'app/**', '.github/workflows/android.yml']
+    paths: ['index.html', 'arcade.html', 'card-games.html', 'cards/**', 'app/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
