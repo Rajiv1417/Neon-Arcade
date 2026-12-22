@@ -356,46 +356,6 @@ const _seenToasts = new Set();
 function showToasts(v) { (v.toasts || []).forEach(t => { if (!_seenToasts.has(t.k)) { _seenToasts.add(t.k); toast(t.m) } }) }
 
 /* ---------- transports ---------- */
-function loadPeer() {
-  return new Promise(res => {
-    if (window.Peer) return res(true);
-    const s = document.createElement('script'); s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-    s.onload = () => res(!!window.Peer); s.onerror = () => res(false); document.head.appendChild(s);
-    setTimeout(() => res(!!window.Peer), 9000);
-  });
-}
-const PEER_OPTS = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
-const Online = {
-  label: 'Online',
-  async host(code, h) {
-    if (!await loadPeer()) { h.onError('Internet nahi hai ya PeerJS load nahi hua'); return null }
-    const conns = {};
-    const peer = new Peer('neoncards-' + code, PEER_OPTS);
-    peer.on('open', () => h.onReady({ code }));
-    peer.on('error', e => h.onError(e.type === 'unavailable-id' ? 'retry' : (e.type || 'error')));
-    peer.on('connection', conn => {
-      const cid = conn.peer;
-      conn.on('open', () => { conns[cid] = conn; h.onJoin(cid) });
-      conn.on('data', d => h.onMsg(cid, typeof d === 'string' ? JSON.parse(d) : d));
-      conn.on('close', () => { if (conns[cid]) { delete conns[cid]; h.onLeave(cid) } });
-    });
-    return { send(cid, m) { try { conns[cid]?.send(JSON.stringify(m)) } catch (e) { } }, close() { try { peer.destroy() } catch (e) { } } };
-  },
-  async join(code, h) {
-    if (!await loadPeer()) { h.onError('Internet nahi hai ya PeerJS load nahi hua'); return null }
-    let conn = null, opened = false;
-    const peer = new Peer(PEER_OPTS);
-    peer.on('open', () => {
-      conn = peer.connect('neoncards-' + code.toUpperCase(), { reliable: true });
-      conn.on('open', () => { opened = true; h.onOpen() });
-      conn.on('data', d => h.onMsg(typeof d === 'string' ? JSON.parse(d) : d));
-      conn.on('close', () => h.onClose());
-    });
-    peer.on('error', e => h.onError(e.type === 'peer-unavailable' ? 'Room nahi mila — code check karo' : (e.type || 'error')));
-    setTimeout(() => { if (!opened) h.onError('Connect nahi ho paya (timeout)') }, 15000);
-    return { send(m) { try { conn?.send(JSON.stringify(m)) } catch (e) { } }, close() { try { peer.destroy() } catch (e) { } } };
-  }
-};
 /* Offline LAN via native APK plugin (TCP server + UDP discovery) */
 let _lan = null;
 const LanPlugin = () => {

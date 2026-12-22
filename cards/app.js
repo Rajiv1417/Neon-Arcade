@@ -123,7 +123,7 @@ async function startGame(pass) {
   st.n = n; st.names = names; st.humans = humans;
   Object.assign(S, { st, me: 0, cids, view: null, prev: null, mode: isHost() ? 'host' : pass ? 'pass' : 'local', net: isHost() ? R.net : null });
   if (isHost()) {
-    R.game = { kind: 'card', id: G.id };
+    R.game = { kind: "card", id: G.id }; R.gone = null;
     R.members.forEach((m, i) => { if (m.cid) R.net.send(m.cid, { t: 'start', game: G.id, seat: i < n ? i : -1 }) });
     roomBroadcast();
   }
@@ -148,24 +148,37 @@ async function createRoom(T) {
     onJoin() { },
     onMsg(cid, m) {
       if (m.t === 'hello') {
-        if (R.members.some(x => x.cid === cid)) return;
+        if (R.members.some(x => x.cid === cid)) { resync(cid); return }
         if (R.members.length >= MAX_ROOM) { R.net.send(cid, { t: 'full' }); return }
         const nm = String(m.name || 'Guest').slice(0, 12);
-        R.members.push({ name: nm, cid }); roomBroadcast(); toast(nm + ' room mein aaya'); sfx('turn');
-        if (R.game?.kind === 'card') R.net.send(cid, { t: 'start', game: R.game.id, seat: -1 });
+        R.members.push({ name: nm, cid }); 
+        const old = S.st && S.mode === 'host' ? S.st.names.findIndex((x, i) => i && x === nm && R.gone?.[i] === nm && !S.st.humans[i]) : -1;
+        if (old > 0) { S.cids[cid] = old; S.st.humans[old] = true; delete R.gone[old] }
+        roomBroadcast(); toast(nm + (old > 0 ? ' wapas aa gaya' : ' room mein aaya')); sfx('turn');
+        if (old > 0) resync(cid); else if (R.game?.kind === 'card') R.net.send(cid, { t: 'start', game: R.game.id, seat: -1 });
       } else if (m.t === 'act' && S.st && S.cids[cid] != null) {
         const r = hostAct(S.cids[cid], m.a); if (r !== true && r) R.net.send(cid, { t: 'err', m: r });
       };
     },
+    onBack(cid) { resync(cid) },
     onLeave(cid) {
       const i = R.members.findIndex(x => x.cid === cid); if (i < 0) return;
       const nm = R.members[i].name; R.members.splice(i, 1);
-      if (S.st && S.cids[cid] != null) { S.st.humans[S.cids[cid]] = false; delete S.cids[cid]; hostStep() }
+      if (S.st && S.cids[cid] != null) { (R.gone = R.gone || {})[S.cids[cid]] = nm; S.st.humans[S.cids[cid]] = false; delete S.cids[cid]; hostStep() }
       toast(nm + ' chala gaya'); roomBroadcast();
     }
   });
   if (!net) { leaveRoom(true); refreshTab(); return }
   if (R.role === 'host') R.net = net; else net.close();
+}
+/* a guest reconnected: send room, game and the latest table again */
+function resync(cid) {
+  const i = R.members.findIndex(x => x.cid === cid); if (i < 0) return;
+  R.net.send(cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name })), youIdx: i, game: R.game });
+  if (!R.game) { R.net.send(cid, { t: 'lobby', q: 1 }); return }
+  const seat = S.cids[cid]; if (seat == null) return;
+  R.net.send(cid, { t: 'start', game: R.game.id, seat, again: 1 });
+  R.net.send(cid, { t: 'view', v: decorate(S.G.view(S.st, seat), seat) });
 }
 /* host ends the current game: everyone back to the room, same code */
 function endRoomGame() {
@@ -191,6 +204,7 @@ async function joinRoom(T, target) {
         refreshTab();
       } else if (m.t === 'start') {
         if (!GAMES[m.game]) { toast('Ye game aapke version mein nahi hai, app update karo'); return }
+        if (m.again && S.mode === 'guest' && S.G?.id === m.game && S.me === m.seat) return;
         cleanupGame(); S.G = GAMES[m.game]; S.me = m.seat; S.mode = 'guest'; S.net = R.net;
         if (m.seat < 0) { toast(`${S.G.name} shuru hua — seats full, agle game mein khelna`); setView('home') }
         else setView('play');
@@ -198,7 +212,7 @@ async function joinRoom(T, target) {
         if (S.mode !== 'guest') return;
         if (curView === 'play') showView(m.v); else { S.prev = S.view; S.view = m.v }
       }
-      else if (m.t === 'lobby') { cleanupGame(); R.game = null; setView('home'); toast('Game khatam — room mein wapas') }
+      else if (m.t === 'lobby') { if (m.q && S.mode !== 'guest') return; cleanupGame(); R.game = null; setView('home'); toast('Game khatam — room mein wapas') }
       else if (m.t === 'err') toast(m.m);
       else if (m.t === 'full') { toast('Room full hai'); leaveRoom(true); refreshTab() }
     },
@@ -214,7 +228,7 @@ function leaveRoom(silent) {
     try { if (isHost()) R.members.forEach(m => m.cid && R.net.send(m.cid, { t: 'err', m: 'Host ne room band kar diya' })) } catch (e) { }
     const n = R.net; setTimeout(() => { try { n.close() } catch (e) { } }, 150);
   }
-  Object.assign(R, { role: null, T: null, code: null, ips: [], net: null, ready: false, members: [], myIdx: 0, game: null });
+  Object.assign(R, { role: null, T: null, code: null, ips: [], net: null, ready: false, members: [], myIdx: 0, game: null, gone: null });
   if (!silent) { toast('Room chhod diya'); refreshTab() }
 }
 
@@ -271,7 +285,7 @@ async function renderRoom() {
   if ($('#rmPick')) $('#rmPick').onclick = () => setView('home', false);
   if ($('#rmResume')) $('#rmResume').onclick = () => setView('play');
   $('#rmLeave').onclick = async () => { if (await modal({ title: isHost() ? 'Room band karein?' : 'Room chhodna hai?', html: isHost() ? 'Sab log room se nikal jayenge.' : '', buttons: [{ label: 'Cancel' }, { label: isHost() ? 'Close room' : 'Leave', cls: 'red' }] }) === 1) leaveRoom() };
-  const msg = `Neon Arcade par mere room mein aao! Code: ${R.code}\n${SITE}`;
+  const msg = `Neon Arcade par mere room mein aao! Code: ${R.code}\n${SITE}?room=${R.code}`;
   if ($('#rmCopy')) $('#rmCopy').onclick = async () => { try { await navigator.clipboard.writeText(R.code); toast('Code copy ho gaya') } catch (e) { toast(R.code) } };
   if ($('#rmShare')) $('#rmShare').onclick = async () => { try { if (navigator.share) await navigator.share({ title: 'Neon Arcade room', text: msg }); else { await navigator.clipboard.writeText(msg); toast('Invite copy ho gaya') } } catch (e) { } };
 }
@@ -373,5 +387,7 @@ addEventListener('DOMContentLoaded', () => {
   const q = new URLSearchParams(location.search);
   if (q.get('game') && GAMES[q.get('game')]) openSetup(GAMES[q.get('game')]);
   if (q.get('join')) setView('room', false);
+  const rc = (q.get('room') || '').toUpperCase();
+  if (/^[A-Z]{4}$/.test(rc)) { history.replaceState(history.state, '', location.pathname); setView('room', false); joinRoom(Online, rc) }
   if (Lan.avail() && window.checkAppUpdate) setTimeout(async () => { const m = await window.checkAppUpdate(false); if (/available/i.test(m || '')) { updMsg = m; { const nb = $('#navBadge'); nb.style.display = ''; nb.style.background = '#f5b301' } } }, 3000);
 });
