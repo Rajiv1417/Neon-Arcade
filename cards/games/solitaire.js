@@ -31,7 +31,7 @@
         p.forEach((o, i) => {
           if (pos.fanLast && i < p.length - pos.fanLast) { if (i < p.length - 1 && i !== p.length - pos.fanLast - 1) return }
           const [dx, dy] = offs[i];
-          html += cardHTML(o.c, { back: !o.up, id: o.c.id, cls: mini ? 'mini' : '', attrs: ` data-pile="${id}" data-i="${i}"`, style: `position:absolute;left:${pos.x + dx}px;top:${pos.y + dy}px;--cw:${cw}px;z-index:${i + 2};touch-action:none` });
+          html += cardHTML(o.c, { back: !o.up, id: o.c.id, mini, attrs: ` data-pile="${id}" data-i="${i}"`, style: `position:absolute;left:${pos.x + dx}px;top:${pos.y + dy}px;--cw:${cw}px;z-index:${i + 2};touch-action:none` });
         });
       }
       flipRender(board, () => { board.innerHTML = html });
@@ -118,7 +118,7 @@
     }
     function winFx() {
       sfx('win'); store.set(def.id + '_wins', store.get(def.id + '_wins', 0) + 1);
-      modal({ title: '🎉 YOU WON!', html: `<p>${def.name} solved in <b>${moves}</b> moves and <b>${fmtT()}</b>.</p><p class="mut">Total wins: ${store.get(def.id + '_wins', 0)}</p>`, buttons: [{ label: 'New Game', pri: true }] }).then(newGame);
+      modal({ title: 'Jeet gaye!', html: `<p>${def.name} solved in <b>${moves}</b> moves and <b>${fmtT()}</b>.</p><p class="mut">Total wins: ${store.get(def.id + '_wins', 0)}</p>`, buttons: [{ label: 'New Game', pri: true }] }).then(newGame);
     }
     return {
       id: def.id, name: def.name, icon: def.icon, cat: 'sol', tag: def.tag, solo: true, rules: def.rules,
@@ -126,10 +126,10 @@
         el = root;
         const opt = store.get(def.id + '_opt', def.optDef);
         root.innerHTML = `<div class="game"><div style="display:flex;gap:6px;align-items:center;justify-content:center;padding:6px 8px;flex-wrap:wrap;font-size:12px;font-weight:800">
-          <button class="btn sm pri" id="solN">New</button><button class="btn sm" id="solU">↶ Undo</button><button class="btn sm gold" id="solAuto">⚡ Auto-finish</button>
+          <button class="btn sm pri" id="solN">New</button><button class="btn sm" id="solU">Undo</button><button class="btn sm gold" id="solAuto">Auto-finish</button>
           ${def.opts ? def.opts.map(([v, l]) => `<button class="chip ${JSON.stringify(opt) === JSON.stringify(v) ? 'on' : ''}" data-so='${JSON.stringify(v)}'>${l}</button>`).join('') : ''}
-          <span class="mut">⏱ <span id="solT">0:00</span> · Moves <span id="solM">0</span></span></div>
-          <div id="solB" style="flex:1;position:relative;margin:0 4px 6px;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#0b3b3a,#051a1a 80%);border:1px solid #00f0ff33;overflow:hidden;touch-action:none"></div></div>`;
+          <span class="mut"><span id="solT">0:00</span> · Moves <span id="solM">0</span></span></div>
+          <div id="solB" class="solb" style="flex:1;position:relative;margin:0 4px 6px;touch-action:none"></div></div>`;
         board = $('#solB');
         $('#solN').onclick = newGame;
         $('#solU').onclick = () => { if (undo.length) { restore(undo.pop()); draw() } };

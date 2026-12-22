@@ -3,10 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f4a">
+<meta name="theme-color" content="#efeefe">
 <title>Neon Arcade</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="cards/core.css">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
 </head>
@@ -22,7 +20,6 @@
   <div class="view" id="vSettings"></div>
   <div class="view" id="vSetup"></div>
   <div class="view" id="vPlay"></div>
-  <div class="view" id="vArcade"></div>
   <nav class="nav" id="nav">
     <button data-tab="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Games</button>
     <button data-tab="room"><span class="badge" id="roomBadge" style="display:none"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M17 14.6c2.3.2 4 1.8 4.5 4.4"/></svg>Room</button>
@@ -30,12 +27,15 @@
   </nav>
 </div>
 <script src="cards/core.js"></script>
+<script src="cards/art.js"></script>
 <script src="cards/games/solitaire.js"></script>
-<script src="cards/games/party.js"></script>
-<script src="cards/games/rummy.js"></script>
-<script src="cards/games/teams.js"></script>
-<script src="cards/games/bidtricks.js"></script>
-<script src="cards/games/seep.js"></script>
+<script src="cards/games/teenpatti.js"></script>
+<script src="cards/games/callbreak.js"></script>
+<script src="cards/games/chess.js"></script>
+<script src="cards/games/nagarseth.js"></script>
+<script src="cards/games/race.js"></script>
+<script src="cards/games/carrom.js"></script>
+<script src="cards/games/quick.js"></script>
 <script src="cards/update.js"></script>
 <script src="cards/app.js"></script>
 </body>

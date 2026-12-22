@@ -2,5 +2,5 @@
   "appId": "com.rajiv.neonarcade",
   "appName": "Neon Arcade",
   "webDir": "www",
-  "android": { "allowMixedContent": true, "backgroundColor": "#070b16" }
+  "android": { "allowMixedContent": true, "backgroundColor": "#efeefe" }
 }

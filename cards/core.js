@@ -42,18 +42,21 @@ const PIPS = {
   9: [[20, 0], [80, 0], [20, 33], [80, 33], [50, 50], [20, 67, 1], [80, 67, 1], [20, 100, 1], [80, 100, 1]],
   10: [[20, 0], [80, 0], [50, 17], [20, 33], [80, 33], [20, 67, 1], [80, 67, 1], [50, 83, 1], [20, 100, 1], [80, 100, 1]]
 };
-const FACEG = { 11: '♞', 12: '♛', 13: '♚' };
 function cardHTML(c, o = {}) {
   const at = (o.attrs || '') + (o.from ? ` data-from="${o.from}"` : '') + (o.style ? ` style="${o.style}"` : '');
   const idA = o.noid ? '' : ` data-id="${o.id || c?.id || ''}"`;
-  if (o.back || !c) return `<div class="pc back ${o.cls || ''}"${idA}${at}></div>`;
-  if (c.joker) return `<div class="pc jk ${o.cls || ''}"${idA}${at}><div class="jkb"><span class="s">★</span><span class="t">JOKER</span></div></div>`;
-  const r = c.r === 1 ? 14 : c.r, sy = SYM[c.s], L = rlab(r);
+  if (o.back || !c) return `<div class="pc back ${o.cls || ''}"${idA}${at}><i></i></div>`;
+  const r = c.r === 1 ? 14 : c.r, L = rlab(r), U = (x, y, w, f) => `<use href="#s-${c.s}" x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}"${f ? ` transform="rotate(180 ${x} ${y})"` : ''}/>`;
   let art;
-  if (r === 14) art = `<div class="ace">${sy}</div>`;
-  else if (r > 10) art = `<div class="face"><span class="fg">${FACEG[r]}</span><span class="fl">${L}</span><span class="fs">${sy}</span></div>`;
-  else art = PIPS[r].map(([x, y, f]) => `<span class="pip${f ? ' f' : ''}" style="left:${x}%;top:${y}%">${sy}</span>`).join('');
-  return `<div class="pc ${isRed(c.s) ? 'r' : ''} ${o.mini ? 'mini' : ''} ${o.cls || ''}"${idA}${at}><div class="ix tl"><b>${L}</b><i>${sy}</i></div><div class="art">${art}</div><div class="ix br"><b>${L}</b><i>${sy}</i></div><span class="ms">${sy}</span></div>`;
+  if (o.mini) art = `<text x="6" y="45" font-size="${r === 10 ? 44 : 50}" letter-spacing="-3">${L}</text>${U(76, 27, 34)}${U(50, 96, 66)}`;
+  else {
+    const ix = `<text x="15" y="29" font-size="28" text-anchor="middle" letter-spacing="${r === 10 ? -3 : 0}">${L}</text>${U(15, 43, 19)}`;
+    if (r === 14) art = U(50, 71, 52);
+    else if (r > 10) art = `<g style="--c1:${isRed(c.s) ? '#c9203f' : '#23307e'};--c2:${isRed(c.s) ? '#23307e' : '#1f8a5b'}"><rect x="27" y="13" width="46" height="116" rx="4" fill="${isRed(c.s) ? '#fff3e0' : '#eef2ff'}" stroke="#c99a2e" stroke-width="1.500"/><svg x="27" y="22" width="46" height="49" viewBox="4 0 52 48" preserveAspectRatio="xMidYMax slice"><use href="#ct-${r}" width="60" height="48"/></svg><g transform="rotate(180 50 71)"><svg x="27" y="22" width="46" height="49" viewBox="4 0 52 48" preserveAspectRatio="xMidYMax slice"><use href="#ct-${r}" width="60" height="48"/></svg></g><path d="M27 71h46" stroke="#c99a2e" stroke-width="1.500"/></g>${U(35, 24, 12)}${U(65, 118, 12, 1)}`;
+    else art = PIPS[r].map(([x, y, f]) => U(30 + x * .4, 24 + y * .94, 20, f)).join('');
+    art += ix + `<g transform="rotate(180 50 71)">${ix}</g>`;
+  }
+  return `<div class="pc ${isRed(c.s) ? 'r' : ''} ${o.cls || ''}"${idA}${at}><svg viewBox="0 0 100 142">${art}</svg></div>`;
 }
 function cardText(c) { return c.joker ? 'Joker' : rlab(c.r) + SYM[c.s] }
 
@@ -100,7 +103,7 @@ async function askName(force) {
   if (n && !force) return n;
   return new Promise(res => {
     const ov = document.createElement('div'); ov.className = 'ov';
-    ov.innerHTML = `<div class="mdl"><h3>YOUR NAME</h3><p class="mut" style="font-size:13px">Dusre players ko yahi naam dikhega.</p><input id="nmIn" maxlength="12" style="width:100%" value="${esc(n)}" placeholder="e.g. Rajeev"><div class="bt"><button class="btn pri" id="nmOk">Save</button></div></div>`;
+    ov.innerHTML = `<div class="mdl"><h3>Aapka naam</h3><p class="mut" style="font-size:13px">Dusre players ko yahi naam dikhega.</p><input id="nmIn" maxlength="12" style="width:100%" value="${esc(n)}" placeholder="e.g. Rajeev"><div class="bt"><button class="btn pri" id="nmOk">Save</button></div></div>`;
     document.body.appendChild(ov);
     const ok = () => { const v = $('#nmIn').value.trim().slice(0, 12) || 'Player'; store.set('name', v); ov.remove(); res(v) };
     $('#nmOk').onclick = ok; $('#nmIn').onkeydown = e => { if (e.key === 'Enter') ok() }; $('#nmIn').focus();
@@ -114,7 +117,7 @@ function sfx(kind) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    const P = { card: [520, .05, 'triangle', .06], deal: [380, .04, 'triangle', .05], win: [660, .25, 'sine', .09], lose: [180, .3, 'sawtooth', .05], turn: [880, .08, 'sine', .05], chip: [1200, .04, 'square', .03] }[kind] || [440, .05, 'sine', .05];
+    const P = { card: [520, .05, 'triangle', .06], deal: [380, .04, 'triangle', .05], win: [660, .25, 'sine', .09], lose: [180, .3, 'sawtooth', .05], turn: [880, .08, 'sine', .05], chip: [1200, .04, 'square', .03], move: [300, .05, 'triangle', .09], hit: [900, .025, 'triangle', .07], dice: [160, .09, 'square', .04], bad: [150, .16, 'sawtooth', .04], good: [990, .13, 'sine', .07] }[kind] || [440, .05, 'sine', .05];
     o.type = P[2]; o.frequency.setValueAtTime(P[0], t);
     if (kind === 'win') o.frequency.exponentialRampToValueAtTime(1320, t + .22);
     if (kind === 'lose') o.frequency.exponentialRampToValueAtTime(90, t + .3);
@@ -225,9 +228,10 @@ function broadcast() {
     const seat = S.cids[cid];
     if (st.humans[seat]) S.net.send(cid, { t: 'view', v: decorate(G.view(st, seat), seat) });
   }
+  if (S.mode === 'pass') S.me = G.actors(st)[0] ?? 0;
   if (S.mode !== 'guest') showView(decorate(G.view(st, S.me), S.me));
 }
-function decorate(v, seat) { v.me = seat; v.names = S.st.names; v.n = S.st.n; v.humans = S.st.humans; return v }
+function decorate(v, seat) { v.me = seat; v.names = S.st.names; v.n = S.st.n; v.humans = S.st.humans; if (S.mode === 'pass') v.pass = true; return v }
 function hostAct(seat, a) {
   const G = S.G, st = S.st;
   if (!G.actors(st).includes(seat) && !(G.anytime && G.anytime(st, seat, a))) return 'Abhi aapki baari nahi hai';
@@ -259,9 +263,9 @@ function seatXY(p, v) {
   if (dp === 0) return { x: 50, y: 100, ang: 270 };
   const ang = n === 2 ? 90 : 180 - (dp - 1) * 180 / (n - 2);
   const rad = ang * Math.PI / 180;
-  return { x: 50 + 41 * Math.cos(rad), y: 56 - 36 * Math.sin(rad) - (n > 4 ? 0 : 0), ang };
+  return { x: 50 + (innerWidth < 560 ? 36 : 41) * Math.cos(rad), y: 56 - 36 * Math.sin(rad) - (n > 4 ? 0 : 0), ang };
 }
-function initials(n) { return esc((n || '?').trim().slice(0, 2).toUpperCase()) }
+function initials(n) { const m = /^Player (\d)$/.exec(n || ''); if (m) return 'P' + m[1]; return esc((n || '?').trim().slice(0, 2).toUpperCase()) }
 /* o: {seats:[{badge,turn,out,count,dealer,team}], center, info, info2, msg, hand, bar, overlay} */
 function tableHTML(v, o) {
   const fw = Math.min(innerWidth, 980);
@@ -271,14 +275,14 @@ function tableHTML(v, o) {
     if (p === v.me) continue;
     const s = o.seats?.[p] || {}, xy = seatXY(p, v);
     seats += `<div class="seat ${s.turn ? 'turn' : ''} ${s.out ? 'out' : ''}" id="st-${p}" style="left:${xy.x}%;top:${xy.y}%">
-     <div class="av">${v.humans?.[p] ? initials(v.names[p]) : '🤖'}${s.count != null ? `<span class="cnt">${s.count}</span>` : ''}${s.dealer ? '<span class="dl">D</span>' : ''}</div>
+     <div class="av" style="background:${PC[p % 6]}">${initials(v.names[p])}${s.count != null ? `<span class="cnt">${s.count}</span>` : ''}${s.dealer ? '<span class="dl">D</span>' : ''}</div>
      <div class="nm ${s.team ? 't' + s.team : ''}">${esc(v.names[p])}</div>${s.badge ? `<div class="bd">${s.badge}</div>` : ''}</div>`;
   }
   const me = o.seats?.[v.me] || {};
   return `<div class="game"><div class="felt" style="--tcw:${tcw}px">${seats}<div class="center">${o.center || ''}</div>
    ${o.info ? `<div class="info">${o.info}</div>` : ''}${o.info2 ? `<div class="info2">${o.info2}</div>` : ''}
    ${o.msg ? `<div class="msg">${o.msg}</div>` : ''}<div id="st-${v.me}" style="position:absolute;left:50%;bottom:-40px;width:1px;height:1px"></div></div>
-   ${o.hand != null ? `<div class="mybd ${me.turn ? '' : 'mut'}">${me.turn ? '⭐ ' : ''}${esc(v.names[v.me])}${me.badge ? ' · ' + me.badge : ''}</div>${o.hand}` : ''}
+   ${o.hand != null ? `<div class="mybd ${me.turn ? '' : 'mut'}">${esc(v.names[v.me])}${me.badge ? ' · ' + me.badge : ''}</div>${o.hand}` : ''}
    <div class="bar">${o.bar || ''}</div>${o.overlay ? `<div class="ovl">${o.overlay}</div>` : ''}</div>`;
 }
 /* trick cards placed toward the seat that played them */
@@ -318,6 +322,38 @@ function readyOverlay(v, title, body, label = 'Next Round') {
 /* ready gate helpers for round-end screens */
 function gateOpen(st) { st.waiting = st.humans.map((h, i) => h ? i : -1).filter(i => i >= 0) }
 function gateReady(st, p) { st.waiting = (st.waiting || []).filter(x => x !== p); return st.waiting.length === 0 }
+
+/* ---------- board games: static board layer stays, only changed parts are redrawn ---------- */
+/* o: {k, key, size, frame, static, dyn, players:[{sub,turn,out,col}], msg, bar, overlay} */
+function boardView(v, ctx, o) {
+  const el = ctx.el;
+  let root = $('.bg', el);
+  const order = Array.from({ length: v.n }, (_, i) => v.pass ? i : (v.me + i) % v.n);
+  const strip = order.map(p => { const x = o.players[p]; return `<div class="pl ${x.turn ? 'turn' : ''} ${x.out ? 'out' : ''}" style="--c:${x.col || PC[p]}"><span class="pav">${initials(v.names[p])}</span><span class="pin"><b>${esc(v.names[p])}${p === v.me && !v.pass && (v.n === 2 || v.n === 4) ? ' <em>you</em>' : ''}</b><small>${x.sub ?? ''}</small></span></div>` }).join('');
+  if (!root || root.dataset.k !== o.k) {
+    el.innerHTML = `<div class="game bg" data-k="${o.k}"><div class="strip"></div><div class="bmid"><div class="bwrap ${o.cls || ''}"><div class="bst"></div><div class="bdy"></div></div></div><div class="bmsg"></div><div class="bar"></div><div class="bov"></div></div>`;
+    root = $('.bg', el); root._c = {};
+  }
+  const put = (sel, html) => { if (root._c[sel] !== html) { root._c[sel] = html; $(sel, root).innerHTML = html } };
+  $('.strip', root).dataset.n = v.n;
+  put('.strip', strip); put('.bmsg', o.msg || ''); put('.bar', o.bar || '');
+  const mid = $('.bmid', root), size = Math.floor(Math.min(mid.clientWidth - 12, mid.clientHeight - 8, 640));
+  const w = $('.bwrap', root); w.style.width = w.style.height = size + 'px'; w.style.setProperty('--bs', size + 'px');
+  const stat = typeof o.static === 'function' ? null : o.static;
+  if (root._sk !== o.key + size) { root._sk = o.key + size; $('.bst', root).innerHTML = stat ?? o.static(size) }
+  put('.bdy', typeof o.dyn === 'function' ? o.dyn(size) : o.dyn || '');
+  put('.bov', o.overlay ? `<div class="ovl">${o.overlay}</div>` : '');
+  return root;
+}
+function winOverlay(v, ctx, title, body, iWon) {
+  if (!ctx.prev?.over) sfx(iWon ? 'win' : 'lose');
+  const conf = iWon ? `<div class="conf">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${PC[i % 6]};animation-delay:${(i % 9) * .13}s"></i>`).join('')}</div>` : '';
+  return `${conf}<div class="mdl win"><h3>${title}</h3><div class="rules">${body || ''}</div><div class="bt">${v.me === 0 || v.pass ? `<button class="btn pri block" ${A({ type: 'rematch' })}>Play again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
+}
+/* host-side toasts shown once on every device */
+function toastAll(st, m) { st.toasts = (st.toasts || []).slice(-3); st.toasts.push({ k: Date.now() + Math.random(), m }) }
+const _seenToasts = new Set();
+function showToasts(v) { (v.toasts || []).forEach(t => { if (!_seenToasts.has(t.k)) { _seenToasts.add(t.k); toast(t.m) } }) }
 
 /* ---------- transports ---------- */
 function loadPeer() {

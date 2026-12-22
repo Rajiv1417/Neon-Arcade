@@ -1,4 +1,4 @@
-/* Call Break + Judgement (Kachuful): solo trick-bidding games */
+/* Call Break: solo trick-bidding */
 (function () {
   function estimate(hand, trump) {
     let e = 0;
@@ -66,7 +66,7 @@
         turnSfx(v, ctx.prev);
         const f = x => K.fmt(x);
         const seats = v.names.map((_, p) => ({ badge: `Bid ${v.bids[p] ?? '–'} · Won ${v.won[p]}`, turn: v.turn === p, count: v.counts[p], dealer: v.dealer === p }));
-        const tr = v.trump ? `<span class="pill">Trump <span class="trump ${isRed(v.trump) ? 'r' : ''}">${SYM[v.trump]}</span></span>` : '<span class="pill">No trump</span>';
+        const tr = v.trump ? `<span class="pill">Trump <span class="trump ${isRed(v.trump) ? 'r' : ''}">${suitSVG(v.trump, 'width:13px;height:13px;vertical-align:-2px')}</span></span>` : '<span class="pill">No trump</span>';
         const info = `<span class="pill">Round ${v.round}/${v.rounds} · ${v.cards} cards</span>${tr}`;
         const tot = v.bids.reduce((a, b) => a + (b || 0), 0);
         const info2 = `<span class="pill">Score ${f(v.scores[v.me])}</span>${K.id === 'judgement' ? `<span class="pill">Bids ${tot}/${v.cards}</span>` : ''}`;
@@ -80,7 +80,7 @@
           const body = scoreTable(['Player', 'Bid', 'Won', 'Round', 'Total'], rows);
           if (v.over) {
             const best = Math.max(...v.scores), w = v.names.filter((_, p) => v.scores[p] === best);
-            overlay = `<div class="mdl"><h3>🏆 ${esc(w.join(' & '))} WINS!</h3><div class="rules">${body}</div><div class="bt">${v.me === 0 ? `<button class="btn pri" ${A({ type: 'rematch' })}>Play Again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
+            overlay = `<div class="mdl"><h3>${esc(w.join(' & '))} jeeta!</h3><div class="rules">${body}</div><div class="bt">${v.me === 0 ? `<button class="btn pri" ${A({ type: 'rematch' })}>Play Again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
             if (!ctx.prev?.over) sfx(v.scores[v.me] === best ? 'win' : 'lose');
           } else overlay = readyOverlay(v, `ROUND ${v.round} RESULT`, body);
         }
@@ -136,13 +136,5 @@
     plan: st => Array(st.opts.rounds).fill(13), trump: () => 'S', minBid: 1, maxBidN: () => 8, maxBid: () => 8, hook: false,
     score: (b, w) => w >= b ? b * 10 + (w - b) : -b * 10, fmt: x => (x / 10).toFixed(1),
     rules: `<b>4 players, 13 cards each.</b> Spades (♠) are always trump.<ul><li>Each player calls (bids) 1–8 tricks they will win.</li><li>Follow the led suit and <b>beat the highest card</b> of that suit if you can. If you have none, you must play a spade (and over-trump if you can); otherwise play anything.</li><li>Make your call: +bid points, plus 0.1 for each extra trick. Miss it: −bid.</li><li>Highest total after the last round wins.</li></ul>`
-  }));
-  registerGame(make({
-    id: 'judgement', name: 'Judgement', icon: '⚖️', tag: 'Kachuful — bid the exact tricks you will take. Easy to overthink!',
-    players: { min: 3, max: 7, def: 4 }, opts: [{ k: 'start', label: 'Start with', ch: [[5, '5 cards'], [7, '7 cards'], [0, 'Max cards']], def: 7 }, { k: 'up', label: 'Rounds', ch: [[false, 'Down to 1'], [true, 'Down & back up']], def: false }],
-    plan: st => { const mx = Math.floor(52 / st.n), s = st.opts.start ? Math.min(st.opts.start, mx) : Math.min(mx, 10); const down = []; for (let i = s; i >= 1; i--) down.push(i); return st.opts.up ? down.concat(down.slice(0, -1).reverse()) : down },
-    trump: st => ['S', 'D', 'C', 'H'][(st.round - 1) % 4], minBid: 0, maxBidN: nc => nc, maxBid: v => v.cards, hook: true,
-    score: (b, w) => w === b ? 10 + b : 0, fmt: x => String(x),
-    rules: `<b>3–7 players.</b> Cards per round go down (e.g. 7, 6 … 1). Trump rotates ♠ → ♦ → ♣ → ♥.<ul><li>Everyone bids the <b>exact</b> number of tricks they'll win (0 allowed).</li><li>The dealer bids last and <b>cannot</b> make the total bids equal the number of cards — so someone must fail.</li><li>Follow suit if you can; otherwise play anything (trump wins).</li><li>Exact bid = 10 + bid points. Anything else = 0.</li></ul>`
   }));
 })();

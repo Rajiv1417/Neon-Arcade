@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: [main, card-room-v2]
-    paths: ['index.html', 'arcade.html', 'card-games.html', 'cards/**', 'app/**', '.github/workflows/android.yml']
+    paths: ['index.html', 'card-games.html', 'cards/**', 'app/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
         run: |
           npx cap add android
           bash native/patch-android.sh
-          npx @capacitor/assets generate --android --iconBackgroundColor '#070b16' --splashBackgroundColor '#070b16' || echo "icon generation skipped"
+          npx @capacitor/assets generate --android --iconBackgroundColor '#1b1f63' --splashBackgroundColor '#e9e8fc' || echo "icon generation skipped"
           npx cap sync android
 
       - name: Use the fixed signing key (so updates install over the old app)

@@ -13,7 +13,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private static final int BG = Color.parseColor("#070b16");
+    private static final int BG = Color.parseColor("#efeefe");
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -29,8 +29,8 @@ public class MainActivity extends BridgeActivity {
         root.setBackgroundColor(BG);
         getWindow().getDecorView().setBackgroundColor(BG);
         WindowInsetsControllerCompat ctl = WindowCompat.getInsetsController(getWindow(), root);
-        ctl.setAppearanceLightStatusBars(false);
-        ctl.setAppearanceLightNavigationBars(false);
+        ctl.setAppearanceLightStatusBars(true);
+        ctl.setAppearanceLightNavigationBars(true);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
