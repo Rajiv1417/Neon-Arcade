@@ -181,14 +181,15 @@
     },
     render(v, ctx) {
       if (ctx.prev && v.pot > ctx.prev.pot) sfx('chip'); if (v.turn === v.me && ctx.prev?.turn !== v.me) sfx('turn');
-      const seats = v.names.map((_, p) => ({ badge: `<span class="coin">⛁ ${v.chips[p]}</span> · ${v.packed[p] ? 'Packed' : v.seen[p] ? 'Seen' : 'Blind'}${v.last[p] && !v.packed[p] ? ' · ' + v.last[p] : ''}`, turn: v.turn === p, out: v.packed[p], dealer: v.dealer === p }));
+      const seats = v.names.map((_, p) => ({ badge: `<span class="coin">⛁ ${v.chips[p]}</span> · ${v.packed[p] ? 'Packed' : v.seen[p] ? 'Seen' : 'Blind'}`, turn: v.turn === p, out: v.packed[p], dealer: v.dealer === p }));
       let center = '';
       for (let p = 0; p < v.n; p++) {
         if (p === v.me) continue;
-        const xy = seatXY(p, v), rad = xy.ang * Math.PI / 180, x = 50 + 25 * Math.cos(rad), y = 52 - 22 * Math.sin(rad);
-        center += `<div style="position:absolute;left:calc(${x}% - var(--tcw)*.9);top:calc(${y}% - var(--tcw)*.5);display:flex;--cw:calc(var(--tcw)*.72)">${[0, 1, 2].map(i => `<div style="margin-left:${i ? 'calc(var(--tcw)*-.4)' : 0}">${cardHTML(v.hands[p]?.[i], { back: !v.hands[p], noid: true, style: '--cw:calc(var(--tcw)*.72)', cls: v.packed[p] ? 'dim' : '' })}</div>`).join('')}</div>`;
+        const xy = seatXY(p, v), x = Math.max(24, Math.min(76, xy.x)), y = xy.y + 11;
+        const shown = !!v.hands[p], sc = shown ? .62 : .5;
+        center += `<div style="position:absolute;left:calc(${x}% - var(--tcw)*${shown ? .75 : .55});top:calc(${y}% - var(--tcw)*.35);display:flex">${[0, 1, 2].map(i => `<div style="margin-left:${i ? `calc(var(--tcw)*-${shown ? .3 : .38})` : 0}">${cardHTML(v.hands[p]?.[i], { back: !shown, noid: true, style: `--cw:calc(var(--tcw)*${sc})`, cls: v.packed[p] ? 'dim' : '' })}</div>`).join('')}</div>`;
       }
-      center += `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center"><div class="arc" style="font-size:11px;color:var(--mut)">POT</div><div class="coin" style="font-size:26px">⛁ ${v.pot}</div><div class="mut" style="font-size:11px">Stake ${v.stake}</div></div>`;
+      center += `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center"><div style="font-size:11px;font-weight:800;color:#ffffffaa;letter-spacing:.1em">POT</div><div class="coin" style="font-size:26px">⛁ ${v.pot}</div><div style="font-size:11px;color:#ffffffaa">Stake ${v.stake}</div></div>`;
       const mine = v.mine ? sortHand(v.mine) : [{ id: 'x1' }, { id: 'x2' }, { id: 'x3' }];
       const hand = `<div class="hand" style="--hcw:${Math.min(84, Math.round(innerWidth / 5))}px;gap:6px">${mine.map(c => cardHTML(v.mine ? c : null, { back: !v.mine, noid: true, cls: v.packed[v.me] ? 'dim' : '' })).join('')}</div>`;
       const my = v.turn === v.me && v.phase === 'bet', mult = v.seen[v.me] ? 2 : 1;

@@ -18,7 +18,7 @@ const ARCADE = [
   { id: 'hangman', name: 'Hangman', icon: '🪢', mt: '2 players · words' }
 ];
 const SECTIONS = [
-  ['cards', 'Indian card games', ['teenpatti', 'rummy', 'bhabhi', 'mendikot', 'courtpiece', 'twentynine', 'callbreak', 'seep', 'judgement', 'andarbahar']],
+  ['cards', 'Indian card games', ['teenpatti', 'rummy', 'callbreak', 'twentynine', 'courtpiece', 'mendikot', 'bhabhi', 'seep', 'judgement', 'andarbahar']],
   ['solo', 'Solitaire', ['klondike', 'freecell', 'spider']],
   ['arcade', 'Arcade & classics', ARCADE.map(a => a.id)]
 ];
@@ -38,16 +38,55 @@ function setView(v, push = true) {
   const tab = TABS.includes(v);
   $('#nav').classList.toggle('hide', !tab);
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
-  $('#tbBack').style.visibility = tab ? 'hidden' : 'visible';
-  $('#tbRules').style.display = (v === 'play' || v === 'setup') && S.G?.rules ? '' : 'none';
+  $('#tbBack').innerHTML = tab ? ICO.menu : ICO.back;
+  const rules = (v === 'play' || v === 'setup') && S.G?.rules;
+  $('#tbRules').innerHTML = tab ? ICO.user : rules ? ICO.help : '';
+  $('#tbRules').style.visibility = tab || rules ? 'visible' : 'hidden';
   const T = { home: 'Neon Arcade', room: 'Room', settings: 'Settings' };
   $('#tbTitle').textContent = T[v] || (v === 'arcade' ? (ARCADE.find(a => a.id === R.arcId)?.name || 'Arcade') : S.G?.name || 'Neon Arcade');
   if (v === 'home') renderHome(); if (v === 'room') renderRoom(); if (v === 'settings') renderSettings();
   pill();
 }
-function pill() {
-  $('#tbRoom').classList.toggle('on', inRoom() && R.ready);
-  $('#tbRoomTxt').textContent = inRoom() ? (R.code && R.ready ? `${R.code} · ${R.members.length}` : 'Connecting…') : 'Room';
+function pill() { const b = $('#roomBadge'); if (b) b.style.display = inRoom() && R.ready ? '' : 'none' }
+const ICO = {
+  menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.9-4.3 4.2-6.6 8.2-6.6s7.3 2.3 8.2 6.6z"/></svg>',
+  help: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9.2 9.2a2.8 2.8 0 0 1 5.5.8c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="18" r=".9" fill="currentColor"/></svg>'
+};
+/* original glossy icon art for each game: [background, rim, art, title style] */
+const Cd = (s, r) => ({ id: s + r, s, r });
+const fanArt = (cs, step = 14, rot = 10) => `<div class="fan">${cs.map((c, i) => `<div style="margin-left:${i ? -step : 0}px;transform:rotate(${(i - (cs.length - 1) / 2) * rot}deg) translateY(${Math.abs(i - (cs.length - 1) / 2) * 3}px)">${cardHTML(c, { noid: true })}</div>`).join('')}</div>`;
+const rg = (a, b) => `radial-gradient(circle at 50% 28%,${a},${b})`;
+const ICONS = {
+  teenpatti: [rg('#d3263f', '#6d0a1d'), '#ffcf4d', () => fanArt([Cd('S', 14), Cd('H', 13), Cd('D', 12)]), 'gold'],
+  rummy: [rg('#2f7fe8', '#0b3a8a'), '#ffd75e', () => fanArt([Cd('H', 14), Cd('S', 13), { id: 'jk', joker: true, s: 'X', r: 0 }]), 'gold'],
+  callbreak: [rg('#3a3a3a', '#0a0a0a'), '#e23b3b', () => '<div class="big" style="color:#fff;filter:drop-shadow(0 0 8px #e23b3b)">♠</div>', 'gold'],
+  twentynine: [rg('#c13bd8', '#5a0f86'), '#ffd75e', () => '<div class="num">29</div>', ''],
+  courtpiece: [rg('#7b45e0', '#33137d'), '#ffd75e', () => '<div class="big">👑</div>', 'gold'],
+  mendikot: [rg('#2a9d5c', '#0b4d2a'), '#c9f27a', () => fanArt([Cd('S', 10), Cd('H', 10), Cd('C', 10), Cd('D', 10)], 20, 8), ''],
+  bhabhi: [rg('#ff8a2b', '#b23d00'), '#ffe1b8', () => '<div class="big">😵</div>', ''],
+  seep: [rg('#14b8a6', '#065c55'), '#b6fff4', () => '<div class="big">🧹</div>', ''],
+  judgement: [rg('#4f5bd5', '#1c2378'), '#ffd75e', () => '<div class="big">⚖️</div>', 'gold'],
+  andarbahar: [rg('#d9a441', '#7a4a0c'), '#ffe6a8', () => fanArt([Cd('C', 7), Cd('H', 7)], 4, 14), ''],
+  klondike: [rg('#1f8a4c', '#0a3d22'), '#c9f2d8', () => fanArt([Cd('S', 14), Cd('H', 2), Cd('C', 3)], 20, 0), ''],
+  freecell: [rg('#0ea5e9', '#075985'), '#c7ecff', () => fanArt([Cd('D', 13), Cd('S', 12)], 8, 12), ''],
+  spider: [rg('#4b2a7a', '#170a2e'), '#b99cff', () => '<div class="big">🕷️</div>', ''],
+  airhockey: [rg('#06b6d4', '#0e3a6e'), '#b5f3ff', () => '<div class="big">🏒</div>', ''],
+  carrom: [rg('#e8c07a', '#8a5a1e'), '#fff1cf', () => '<div class="big">🎯</div>', ''],
+  connect4: [rg('#2563eb', '#172f8a'), '#ffd75e', () => '<div class="big">🔴</div>', 'gold'],
+  battleship: [rg('#1e3a8a', '#0b1640'), '#9cc2ff', () => '<div class="big">🚢</div>', ''],
+  bingo: [rg('#ec4899', '#8a1150'), '#ffd1e8', () => '<div class="txt">B·I·N·G·O</div>', ''],
+  dots: [rg('#38bdf8', '#1e5aa8'), '#d6f1ff', () => '<div class="big">🟦</div>', ''],
+  ttt: [rg('#f43f5e', '#7f1230'), '#ffd1da', () => '<div class="txt" style="font-size:clamp(26px,9vw,40px)">✕ ◯</div>', ''],
+  sos: [rg('#8b5cf6', '#3b1a8a'), '#e2d6ff', () => '<div class="txt" style="font-size:clamp(26px,9vw,40px)">SOS</div>', 'gold'],
+  npat: [rg('#f59e0b', '#9a4a00'), '#ffe7b3', () => '<div class="big">📝</div>', ''],
+  hangman: [rg('#10b981', '#065f46'), '#c8ffe9', () => '<div class="big">🪢</div>', '']
+};
+function iconHTML(id, name) {
+  const [bg, rim, art, st] = ICONS[id] || [rg('#555', '#222'), '#fff', () => '', ''];
+  const sz = name.length > 11 ? 'xs' : name.length > 8 ? 's' : '';
+  return `<button class="ico" data-g="${id}" style="background:${bg};--rim:${rim}88" aria-label="${esc(name)}">${art()}<div class="nm ${st} ${sz}">${esc(name.toUpperCase())}</div></button>`;
 }
 function refreshTab() { if (curView === 'home') renderHome(); else if (curView === 'room') renderRoom(); pill() }
 
@@ -63,24 +102,19 @@ function renderHome() {
   if (inRoom()) {
     const names = R.members.map(m => m.name);
     const status = !R.ready ? 'Connecting…' : R.game ? `Chal raha hai: <b style="color:#fff">${esc(gameName(R.game))}</b>` : isHost() ? 'Koi bhi game chuno — sabke phone par khulega' : 'Host game chun raha hai…';
-    top = `<button class="roomcard" id="hmRoom" style="width:100%;text-align:left;color:inherit"><div style="flex:1;min-width:0"><div class="sub">ROOM</div><div class="big">${esc(R.code || '····')}</div><div class="sub">${status}</div></div>
+    top = `<button class="roomcard" id="hmRoom" style="width:100%;text-align:left"><div style="flex:1;min-width:0"><div class="sub">ROOM CODE</div><div class="big">${esc(R.code || '····')}</div><div class="sub">${status}</div></div>
       <div class="avs">${names.slice(0, 4).map(n => `<span class="av" style="width:34px;height:34px;font-size:12px">${initials(n)}</span>`).join('')}${names.length > 4 ? `<span class="av" style="width:34px;height:34px;font-size:11px">+${names.length - 4}</span>` : ''}</div></button>
       ${R.game && !isHost() && (R.game.kind === 'arcade' || S.view) ? `<button class="btn pri block" id="hmBack" style="margin-top:10px">Game par wapas jao</button>` : ''}`;
-  } else {
-    top = `<button class="invite" id="hmRoom"><span style="width:44px;height:44px;border-radius:12px;background:#3dd6f51a;display:flex;align-items:center;justify-content:center;font-size:22px">👥</span><span style="flex:1"><b style="font-size:15px">Doston ke saath khelo</b><span class="mut" style="display:block;font-size:12.5px;margin-top:2px">Ek room banao — ek hi code se saare games</span></span><span class="mut" style="font-size:22px">›</span></button>`;
-  }
-  const F = [['all', 'All'], ['cards', 'Card games'], ['solo', 'Solitaire'], ['arcade', 'Arcade']];
-  const tile = id => {
-    const m = ARCADE.find(x => x.id === id) || gameMeta(id);
-    return `<button class="gt" data-g="${id}"><span class="ic">${m.icon}</span><span style="min-width:0"><div class="nm">${esc(m.name)}</div><div class="mt">${m.mt}</div></span></button>`;
-  };
+  } else top = `<div class="row" style="justify-content:center;gap:12px;flex-wrap:nowrap"><button class="pill2" id="hmCreate">CREATE ROOM</button><button class="pill2" id="hmJoin">JOIN ROOM</button></div>`;
+  const nameOf = id => ({ twentynine: '29 Cards', npat: 'N·P·A·T', andarbahar: 'Andar Bahar' }[id]) || (ARCADE.find(x => x.id === id) || GAMES[id] || { name: id }).name;
+  const titles = { cards: 'Card Games', solo: 'Solitaire', arcade: 'Arcade Games' };
   $('#vHome').innerHTML = `<div class="wrap">${top}
-    <div class="chips" style="margin-top:16px">${F.map(([k, l]) => `<button class="chip ${homeFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-    ${SECTIONS.filter(([k]) => homeFilter === 'all' || homeFilter === k).map(([k, t, ids]) => `<div class="sect">${t}<small>${ids.length}</small></div><div class="grid">${ids.map(tile).join('')}</div>`).join('')}
-    <p class="mut" style="font-size:11.5px;text-align:center;margin-top:22px">Chips sirf virtual hain — koi real paisa nahi.</p></div>`;
-  $('#hmRoom').onclick = () => setView('room');
+    ${SECTIONS.map(([k, t, ids]) => `<div class="sect">${titles[k]}</div><div class="g3">${ids.map(id => iconHTML(id, nameOf(id))).join('')}</div>`).join('')}
+    <p class="mut" style="font-size:11.5px;text-align:center;margin-top:24px">Chips sirf virtual hain — koi real paisa nahi.</p></div>`;
+  if ($('#hmRoom')) $('#hmRoom').onclick = () => setView('room', false);
+  if ($('#hmCreate')) $('#hmCreate').onclick = () => setView('room', false);
+  if ($('#hmJoin')) $('#hmJoin').onclick = () => { setView('room', false); setTimeout(() => $('#jnCode')?.focus(), 50) };
   if ($('#hmBack')) $('#hmBack').onclick = () => setView(R.game.kind === 'arcade' ? 'arcade' : 'play');
-  $$('[data-f]', $('#vHome')).forEach(b => b.onclick = () => { homeFilter = b.dataset.f; renderHome() });
   $$('[data-g]', $('#vHome')).forEach(b => b.onclick = () => pickGame(b.dataset.g));
 }
 function pickGame(id) {
@@ -332,7 +366,7 @@ function renderSettings() {
   const nat = Lan.avail(), build = window.appBuild ? window.appBuild() : 0;
   const sw = on => `<span class="sw ${on ? 'on' : ''}"></span>`;
   $('#vSettings').innerHTML = `<div class="wrap" style="max-width:520px">
-    <div class="row" style="gap:14px;margin:4px 2px 18px;flex-wrap:nowrap"><span style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#3dd6f5,#8b5cf6 60%,#f472b6);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;color:#06121c">N</span>
+    <div class="row" style="gap:14px;margin:4px 2px 18px;flex-wrap:nowrap"><span style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#1a218a,#0b0f4a);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;color:#ffd24d;box-shadow:0 6px 14px #0b0f4a40">N</span>
       <div><div style="font-size:19px;font-weight:800">Neon Arcade</div><div class="mut" style="font-size:12.5px;margin-top:2px">${nat ? 'Android app · build ' + (build || '?') : 'Web version'}</div></div></div>
     <div class="list">
       <button class="li" data-s="name"><span class="lt">Your name<span class="ls">Room mein sabko yahi dikhega</span></span><span class="lv">${esc(store.get('name', 'Set'))} ›</span></button>
@@ -405,9 +439,8 @@ function showRules() { modal({ title: S.G?.name || 'Rules', html: S.G?.rules || 
 
 /* ---------- boot ---------- */
 addEventListener('DOMContentLoaded', () => {
-  $('#tbBack').onclick = () => history.back();
-  $('#tbRules').onclick = showRules;
-  $('#tbRoom').onclick = () => setView('room', !TABS.includes(curView));
+  $('#tbBack').onclick = () => { if (TABS.includes(curView)) setView('settings', false); else history.back() };
+  $('#tbRules').onclick = async () => { if (TABS.includes(curView)) { await askName(true); if (curView === 'settings') renderSettings(); if (inRoom()) toast('Naya naam agle room mein dikhega') } else showRules() };
   $$('#nav button').forEach(b => b.onclick = () => setView(b.dataset.tab, false));
   $('#vPlay').addEventListener('click', e => {
     const t = e.target.closest('[data-a]'); if (!t) return;
@@ -423,5 +456,5 @@ addEventListener('DOMContentLoaded', () => {
   const q = new URLSearchParams(location.search);
   if (q.get('game') && GAMES[q.get('game')]) openSetup(GAMES[q.get('game')]);
   if (q.get('join')) setView('room', false);
-  if (Lan.avail() && window.checkAppUpdate) setTimeout(async () => { const m = await window.checkAppUpdate(false); if (/available/i.test(m || '')) { updMsg = m; $('#navBadge').style.display = '' } }, 3000);
+  if (Lan.avail() && window.checkAppUpdate) setTimeout(async () => { const m = await window.checkAppUpdate(false); if (/available/i.test(m || '')) { updMsg = m; { const nb = $('#navBadge'); nb.style.display = ''; nb.style.background = '#f5b301' } } }, 3000);
 });
