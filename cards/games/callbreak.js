@@ -70,7 +70,7 @@
         const info = `<span class="pill">Round ${v.round}/${v.rounds} · ${v.cards} cards</span>${tr}`;
         const tot = v.bids.reduce((a, b) => a + (b || 0), 0);
         const info2 = `<span class="pill">Score ${f(v.scores[v.me])}</span>${K.id === 'judgement' ? `<span class="pill">Bids ${tot}/${v.cards}</span>` : ''}`;
-        let msg = v.phase === 'bid' ? (v.turn === v.me ? 'Apni bid chuno' : `${esc(v.names[v.turn])} bid kar raha hai…`) : v.phase === 'play' ? (v.turn === v.me ? 'Aapki baari — card chalo' : `${esc(v.names[v.turn])} ki baari`) : (v.log ? esc(v.log) : '');
+        let msg = v.phase === 'bid' ? (v.turn === v.me ? 'Apni bid chuno' : `${esc(v.names[v.turn])} ki bid`) : v.phase === 'play' ? (v.turn === v.me ? 'Aapki baari — card chalo' : `${esc(v.names[v.turn])} ki baari`) : (v.log ? esc(v.log) : '');
         let bar = '';
         if (v.bidOps) bar = `<span class="mut" style="font-size:12px;font-weight:800">BID:</span>` + Array.from({ length: K.maxBid(v) - K.minBid + 1 }, (_, i) => i + K.minBid).map(b => `<button class="btn sm ${v.bidOps.includes(b) ? '' : ''}" ${v.bidOps.includes(b) ? A({ type: 'bid', v: b }) : 'disabled'}>${b}</button>`).join('');
         let overlay = '';

@@ -179,7 +179,7 @@ const Chess = (() => {
       const n0 = v.ln - v.log.length;
       boardView(v, ctx, {
         k: 'chess', key: 'c' + flip, cls: 'wood chw', static: cells, dyn: `<div class="chb">${d}</div>`, players,
-        msg: v.over ? '' : v.turn === v.me ? (v.chk >= 0 ? 'Check! Raja bachao' : (v.pass ? (v.t > 0 ? 'White ki chaal' : 'Black ki chaal') : 'Aapki chaal')) : `${esc(v.names[v.turn] || '')} soch raha hai…`,
+        msg: v.over ? '' : v.turn === v.me ? (v.chk >= 0 ? 'Check! Raja bachao' : (v.pass ? (v.t > 0 ? 'White ki chaal' : 'Black ki chaal') : 'Aapki chaal')) : `${esc(v.names[v.turn] || '')} ki baari`,
         bar: `<span class="mvs">${v.log.map((m, i) => (n0 + i) % 2 === 0 ? `<em>${(n0 + i) / 2 + 1}.</em> ${m}` : m).join(' ')}</span>${v.canUndo ? `<button class="btn sm" ${A({ type: 'undo' })}>Undo</button>` : ''}${v.over ? '' : `<button class="btn sm red" ${A({ local: 'resign' })}>Resign</button>`}`,
         overlay: v.over ? winOverlay(v, ctx, v.res.w < 0 ? 'Draw' : `${esc(v.names[v.res.w])} jeeta!`, `<p>${esc(v.res.why)}</p>`, v.res.w === v.me || (v.pass && v.res.w >= 0)) : ''
       });

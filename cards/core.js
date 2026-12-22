@@ -103,9 +103,10 @@ async function askName(force) {
   if (n && !force) return n;
   return new Promise(res => {
     const ov = document.createElement('div'); ov.className = 'ov';
-    ov.innerHTML = `<div class="mdl"><h3>Aapka naam</h3><p class="mut" style="font-size:13px">Dusre players ko yahi naam dikhega.</p><input id="nmIn" maxlength="12" style="width:100%" value="${esc(n)}" placeholder="e.g. Rajeev"><div class="bt"><button class="btn pri" id="nmOk">Save</button></div></div>`;
+    ov.innerHTML = `<div class="mdl"><h3>Aapka naam</h3><p class="mut" style="font-size:13px">Dusre players ko yahi naam dikhega.</p><input id="nmIn" maxlength="12" style="width:100%" value="${esc(n)}" placeholder="e.g. Rajeev"><p class="mut" style="font-size:13px;margin:14px 0 8px">Apna chehra chuno</p><div class="fpick">${FACES.map((_, i) => `<button data-fc="${i}" class="${i === myFace() ? 'on' : ''}" aria-label="Chehra ${i + 1}">${faceSVG(i, PC[i % 6])}</button>`).join('')}</div><div class="bt"><button class="btn pri" id="nmOk">Save</button></div></div>`;
     document.body.appendChild(ov);
-    const ok = () => { const v = $('#nmIn').value.trim().slice(0, 12) || 'Player'; store.set('name', v); ov.remove(); res(v) };
+    var ok = () => { const v = $('#nmIn').value.trim().slice(0, 12) || 'Player'; store.set('name', v); if (fc != null) store.set('face', fc); ov.remove(); res(v) };
+    let fc = store.get('face', null); $$('[data-fc]', ov).forEach(b => b.onclick = () => { fc = +b.dataset.fc; $$('[data-fc]', ov).forEach(x => x.classList.toggle('on', x === b)) });
     $('#nmOk').onclick = ok; $('#nmIn').onkeydown = e => { if (e.key === 'Enter') ok() }; $('#nmIn').focus();
   });
 }
@@ -231,7 +232,7 @@ function broadcast() {
   if (S.mode === 'pass') S.me = G.actors(st)[0] ?? 0;
   if (S.mode !== 'guest') showView(decorate(G.view(st, S.me), S.me));
 }
-function decorate(v, seat) { v.me = seat; v.names = S.st.names; v.n = S.st.n; v.humans = S.st.humans; if (S.mode === 'pass') v.pass = true; return v }
+function decorate(v, seat) { v.me = seat; v.names = S.st.names; v.n = S.st.n; v.humans = S.st.humans; v.faces = S.st.faces; if (S.mode === 'pass') v.pass = true; return v }
 function hostAct(seat, a) {
   const G = S.G, st = S.st;
   if (!G.actors(st).includes(seat) && !(G.anytime && G.anytime(st, seat, a))) return 'Abhi aapki baari nahi hai';
@@ -275,14 +276,14 @@ function tableHTML(v, o) {
     if (p === v.me) continue;
     const s = o.seats?.[p] || {}, xy = seatXY(p, v);
     seats += `<div class="seat ${s.turn ? 'turn' : ''} ${s.out ? 'out' : ''}" id="st-${p}" style="left:${xy.x}%;top:${xy.y}%">
-     <div class="av" style="background:${PC[p % 6]}">${initials(v.names[p])}${s.count != null ? `<span class="cnt">${s.count}</span>` : ''}${s.dealer ? '<span class="dl">D</span>' : ''}</div>
+     <div class="av">${vFace(v, p)}${s.count != null ? `<span class="cnt">${s.count}</span>` : ''}${s.dealer ? '<span class="dl">D</span>' : ''}</div>
      <div class="nm ${s.team ? 't' + s.team : ''}">${esc(v.names[p])}</div>${s.badge ? `<div class="bd">${s.badge}</div>` : ''}</div>`;
   }
   const me = o.seats?.[v.me] || {};
   return `<div class="game"><div class="felt" style="--tcw:${tcw}px">${seats}<div class="center">${o.center || ''}</div>
    ${o.info ? `<div class="info">${o.info}</div>` : ''}${o.info2 ? `<div class="info2">${o.info2}</div>` : ''}
    ${o.msg ? `<div class="msg">${o.msg}</div>` : ''}<div id="st-${v.me}" style="position:absolute;left:50%;bottom:-40px;width:1px;height:1px"></div></div>
-   ${o.hand != null ? `<div class="mybd ${me.turn ? '' : 'mut'}">${esc(v.names[v.me])}${me.badge ? ' · ' + me.badge : ''}</div>${o.hand}` : ''}
+   ${o.hand != null ? `<div class="mybd ${me.turn ? 'turn' : ''}"><span class="av">${vFace(v, v.me)}</span><span>${esc(v.names[v.me])}${me.badge ? ' · ' + me.badge : ''}</span></div>${o.hand}` : ''}
    <div class="bar">${o.bar || ''}</div>${o.overlay ? `<div class="ovl">${o.overlay}</div>` : ''}</div>`;
 }
 /* trick cards placed toward the seat that played them */
@@ -329,14 +330,14 @@ function boardView(v, ctx, o) {
   const el = ctx.el;
   let root = $('.bg', el);
   const order = Array.from({ length: v.n }, (_, i) => v.pass ? i : (v.me + i) % v.n);
-  const strip = order.map(p => { const x = o.players[p]; return `<div class="pl ${x.turn ? 'turn' : ''} ${x.out ? 'out' : ''}" style="--c:${x.col || PC[p]}"><span class="pav">${initials(v.names[p])}</span><span class="pin"><b>${esc(v.names[p])}${p === v.me && !v.pass && (v.n === 2 || v.n === 4) ? ' <em>you</em>' : ''}</b><small>${x.sub ?? ''}</small></span></div>` }).join('');
+  const pl = p => { const x = o.players[p]; return `<div class="pl ${x.turn ? 'turn' : ''} ${x.out ? 'out' : ''}" style="--c:${x.col || PC[p]}"><span class="pav">${vFace(v, p)}</span><span class="pin"><b>${esc(v.names[p])}${p === v.me && !v.pass ? ' <em>you</em>' : ''}</b><small>${x.sub ?? ''}</small></span></div>` }, top = v.pass || v.n === 1 ? order : order.slice(1), strip = top.map(pl).join(''), mine = top.length < order.length ? pl(v.me) : '';
   if (!root || root.dataset.k !== o.k) {
-    el.innerHTML = `<div class="game bg" data-k="${o.k}"><div class="strip"></div><div class="bmid"><div class="bwrap ${o.cls || ''}"><div class="bst"></div><div class="bdy"></div></div></div><div class="bmsg"></div><div class="bar"></div><div class="bov"></div></div>`;
+    el.innerHTML = `<div class="game bg" data-k="${o.k}"><div class="strip"></div><div class="bmid"><div class="bwrap ${o.cls || ''}"><div class="bst"></div><div class="bdy"></div></div></div><div class="bmsg"></div><div class="strip mine"></div><div class="bar"></div><div class="bov"></div></div>`;
     root = $('.bg', el); root._c = {};
   }
   const put = (sel, html) => { if (root._c[sel] !== html) { root._c[sel] = html; $(sel, root).innerHTML = html } };
-  $('.strip', root).dataset.n = v.n;
-  put('.strip', strip); put('.bmsg', o.msg || ''); put('.bar', o.bar || '');
+  $('.strip', root).dataset.n = top.length;
+  put('.strip', strip); put('.mine', mine); put('.bmsg', o.msg || ''); put('.bar', o.bar || '');
   const mid = $('.bmid', root), size = Math.floor(Math.min(mid.clientWidth - 12, mid.clientHeight - 8, 640));
   const w = $('.bwrap', root); w.style.width = w.style.height = size + 'px'; w.style.setProperty('--bs', size + 'px');
   const stat = typeof o.static === 'function' ? null : o.static;
@@ -349,6 +350,11 @@ function winOverlay(v, ctx, title, body, iWon) {
   if (!ctx.prev?.over) sfx(iWon ? 'win' : 'lose');
   const conf = iWon ? `<div class="conf">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${PC[i % 6]};animation-delay:${(i % 9) * .13}s"></i>`).join('')}</div>` : '';
   return `${conf}<div class="mdl win"><h3>${title}</h3><div class="rules">${body || ''}</div><div class="bt">${v.me === 0 || v.pass ? `<button class="btn pri block" ${A({ type: 'rematch' })}>Play again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
+}
+/* coins fly from a seat to a spot */
+function flyCoins(from, to, k = 4) {
+  if (!from || !to) return; const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (!a.width && !a.left) return;
+  for (let i = 0; i < k; i++) { const c = document.createElement('i'); c.className = 'flyc'; c.style.left = a.left + a.width / 2 - 9 + 'px'; c.style.top = a.top + a.height / 2 - 9 + 'px'; document.body.appendChild(c); const dx = b.left + b.width / 2 - a.left - a.width / 2 + (Math.random() - .5) * 26, dy = b.top + b.height / 2 - a.top - a.height / 2 + (Math.random() - .5) * 16; c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx * .5}px,${dy * .5 - 34}px) scale(1.25)`, opacity: 1, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(.8)`, opacity: .2 }], { duration: 480, delay: i * 55, easing: 'ease-in-out', fill: 'both' }).onfinish = () => c.remove() }
 }
 /* host-side toasts shown once on every device */
 function toastAll(st, m) { st.toasts = (st.toasts || []).slice(-3); st.toasts.push({ k: Date.now() + Math.random(), m }) }

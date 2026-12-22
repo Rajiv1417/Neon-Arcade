@@ -56,11 +56,11 @@
         const R = (r, c, w, h, f, x = '') => `<rect x="${c}" y="${r}" width="${w}" height="${h}" fill="${f}" ${x}/>`, G = 'stroke="#c9b9a0" stroke-width=".035"';
         let s = R(0, 0, 15, 15, '#fffaf0');
         const col = i => { const q = v.sl.indexOf(i); return q < 0 ? '#b9b5cc' : PC[q] };
-        [0, 1, 2, 3].forEach(i => { const [yr, yc] = [[0, 0], [0, 9], [9, 9], [9, 0]][(i + k) % 4]; const c = col(i); s += R(yr, yc, 6, 6, c) + R(yr + .9, yc + .9, 4.2, 4.2, '#fffaf0', 'rx=".7"') + [0, 1, 2, 3].map(j => `<circle cx="${yc + 2 + (j & 1) * 2}" cy="${yr + 2 + (j >> 1) * 2}" r=".78" fill="${c}" opacity=".28"/>`).join('') });
+        [0, 1, 2, 3].forEach(i => { const [yr, yc] = [[0, 0], [0, 9], [9, 9], [9, 0]][(i + k) % 4]; const c = col(i); s += R(yr, yc, 6, 6, c) + R(yr, yc, 6, 6, 'url(#lg)') + `<path d="M${yc + .12} ${yr + 5.88}V${yr + .12}H${yc + 5.88}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".1"/>` + R(yr + .98, yc + .9, 4.2, 4.2, '#0003', 'rx=".8"') + R(yr + .9, yc + .9, 4.2, 4.2, '#fffaf0', 'rx=".8"') + [0, 1, 2, 3].map(j => `<circle cx="${yc + 2 + (j & 1) * 2}" cy="${yr + 2 + (j >> 1) * 2}" r=".8" fill="${c}"/><circle cx="${yc + 2 + (j & 1) * 2}" cy="${yr + 2.07 + (j >> 1) * 2}" r=".66" fill="#fffaf0" opacity=".78"/>`).join('') });
         TR.forEach((c, i) => { const [r, q] = rotC(c, k), sl = i / 13; s += R(r, q, 1, 1, i % 13 === 0 ? col(sl) : '#fffaf0', G); if (SAFE.includes(i)) s += `<path transform="translate(${q + .5} ${r + .52}) scale(.036)" d="M0-10l2.900 6.300 6.900.8-5.100 4.700 1.400 6.800L0 5.200l-6.100 3.400 1.400-6.800-5.100-4.700 6.900-.8z" fill="${i % 13 ? '#a89a84' : '#fff'}"/>` });
         [0, 1, 2, 3].forEach(i => { for (let j = 0; j < 5; j++) { const [r, q] = rotC(HOMEC[i](j), k); s += R(r, q, 1, 1, col(i), G) } });
         [['6 6', '6 9'], ['6 6', '9 6'], ['9 6', '9 9'], ['6 9', '9 9']].forEach(([a, b], j) => { s += `<path d="M${a}L${b}L7.500 7.500z" fill="${col((j - k + 4) % 4)}" stroke="#fffaf0" stroke-width=".06"/>` });
-        return `<svg viewBox="-.35 -.35 15.700 15.700"><rect x="-.35" y="-.35" width="15.700" height="15.700" rx=".5" fill="#7a4422"/>${s}</svg>`;
+        return `<svg viewBox="-.35 -.35 15.700 15.700"><defs><linearGradient id="lg" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>${s}<path d="M0 15V0h15" fill="none" stroke="#0005" stroke-width=".16"/></svg>`;
       };
       const by = {}, all = [];
       v.t.forEach((T, p) => T.forEach((x, j) => { const [r, c] = rotC2(cellOf(v.sl[p], x, j), k, x < 0), key = x === 56 ? 'h' + p : r + ',' + c; (by[key] = by[key] || []).push(all.length); all.push({ p, j, r, c, x, key }) }));
@@ -68,7 +68,7 @@
       const roll = pv && pv.rid !== v.rid || (v.phase === 'rolled');
       const nm = v.turn >= 0 ? esc(v.names[v.turn]) : '';
       boardView(v, ctx, {
-        k: 'ludo', key: 'l' + k + v.n, static: stat, dyn,
+        k: 'ludo', cls: 'framed', key: 'l' + k + v.n, static: stat, dyn,
         players: v.t.map((T, p) => ({ turn: v.turn === p, sub: `${T.filter(x => x === 56).length}/4 ghar${v.cuts[p] ? ` · ${v.cuts[p]} cut` : ''}` })),
         msg: v.over ? '' : v.log || (mine ? (v.phase === 'roll' ? (v.pass ? `${nm}, dice phenko` : 'Aapki baari') : v.phase === 'pick' ? 'Kaunsi goti chalni hai?' : v.phase === 'none' ? 'Koi chaal nahi' : '') : `${nm} ki baari`),
         bar: `<button class="rollb" ${mine && v.phase === 'roll' ? A({ type: 'roll' }) : 'disabled'} style="--c:${PC[Math.max(0, v.turn)]}">${diceHTML(v.die, roll, 40)}<span>${mine && v.phase === 'roll' ? 'Dice phenko' : v.phase === 'roll' ? '…' : v.die}</span></button>`,
@@ -110,7 +110,7 @@
       if (pv) { if (pv.rid !== v.rid) sfx('dice'); else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'good' : 'bad'); else if (pv.pos + '' !== v.pos + '') sfx('move') }
       const stat = () => {
         const C = ['#fff3d6', '#ffd99a', '#d9f2e3', '#cfe4ff', '#ffd9de']; let s = '';
-        for (let n = 1; n <= 100; n++) { const [x, y] = xyS(n); s += `<rect x="${x - .5}" y="${y - .5}" width="1" height="1" fill="${n === 100 ? '#ffc83d' : C[(n * 3 + Math.floor((n - 1) / 10)) % 5]}"/><text x="${x - .43}" y="${y - .2}" font-size=".25" font-weight="700" fill="#4a3f6b">${n}</text>` }
+        for (let n = 1; n <= 100; n++) { const [x, y] = xyS(n); s += `<rect x="${x - .5}" y="${y - .5}" width="1" height="1" fill="${n === 100 ? '#ffc83d' : C[(n * 3 + Math.floor((n - 1) / 10)) % 5]}"/><path d="M${x - .47} ${y + .47}V${y - .47}H${x + .47}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".05"/><path d="M${x + .48} ${y - .48}V${y + .48}H${x - .48}" fill="none" stroke="#000" stroke-opacity=".13" stroke-width=".04"/><text x="${x - .43}" y="${y - .2}" font-size=".25" font-weight="700" fill="#4a3f6b">${n}</text>` }
         for (const a in LAD) { const [x1, y1] = xyS(+a), [x2, y2] = xyS(LAD[a]), L = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / L * .19, ny = (x2 - x1) / L * .19, k = Math.round(L / .42); s += `<g stroke-linecap="round"><path d="M${x1 + nx} ${y1 + ny}L${x2 + nx} ${y2 + ny}M${x1 - nx} ${y1 - ny}L${x2 - nx} ${y2 - ny}" stroke="#6b3a14" stroke-width=".13"/>${Array.from({ length: k }, (_, i) => { const t = (i + .5) / k, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; return `<path d="M${x + nx} ${y + ny}L${x - nx} ${y - ny}" stroke="#c98a45" stroke-width=".09"/>` }).join('')}</g>` }
         const SC = [['#2f9e5b', '#c9f29a'], ['#c0304a', '#ffc3a0'], ['#6b3fb8', '#e0c8ff'], ['#d9731a', '#ffe08a'], ['#1f7fa8', '#b8f0ff']]; let i = 0;
         for (const a in SNK) {
@@ -118,14 +118,14 @@
           for (let j = 0; j <= N; j++) { const t = j / N, o = Math.sin(t * Math.PI * 2 * w) * am * Math.min(1, t * 5) * (1 - t * .4); P.push([x1 + ux * L * t - uy * o, y1 + uy * L * t + ux * o]) }
           const lft = [], rgt = []; P.forEach(([x, y], j) => { const [ax, ay] = P[Math.max(0, j - 1)], [bx, by] = P[Math.min(N, j + 1)], q = Math.hypot(bx - ax, by - ay), h = .17 * (1 - Math.pow(j / N, 2.2) * .85); lft.push([x - (by - ay) / q * h, y + (bx - ax) / q * h]); rgt.unshift([x + (by - ay) / q * h, y - (bx - ax) / q * h]) });
           const D = a => a.map(([x, y]) => x.toFixed(3) + ' ' + y.toFixed(3)).join('L'), an = Math.atan2(P[0][1] - P[2][1], P[0][0] - P[2][0]) * 180 / Math.PI;
-          s += `<path d="M${D(lft)}L${D(rgt)}z" fill="${c1}" stroke="#0004" stroke-width=".04"/><path d="M${D(P.slice(1, N - 4))}" fill="none" stroke="${c2}" stroke-width=".1" stroke-dasharray=".02 .27" stroke-linecap="round"/><g transform="translate(${x1} ${y1}) rotate(${an})"><path d="M.24 0h.2m-.02 0l.1-.07m-.1.070l.1.070" stroke="#d3173b" stroke-width=".04" fill="none"/><ellipse rx=".29" ry=".22" fill="${c1}" stroke="#0004" stroke-width=".03"/><circle cx=".08" cy="-.1" r=".07" fill="#fff"/><circle cx=".08" cy=".1" r=".07" fill="#fff"/><circle cx=".1" cy="-.1" r=".035"/><circle cx=".1" cy=".1" r=".035"/></g>`;
+          s += `<path d="M${D(lft)}L${D(rgt)}z" fill="${c1}" stroke="#0006" stroke-width=".04" style="filter:drop-shadow(0 .07px .05px #0007)"/><path d="M${D(lft.map(([x, y], j) => [x + (P[j][0] - x) * .42, y + (P[j][1] - y) * .42]).slice(1, N - 6))}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width=".05" stroke-linecap="round"/><path d="M${D(P.slice(1, N - 4))}" fill="none" stroke="${c2}" stroke-width=".1" stroke-dasharray=".02 .27" stroke-linecap="round"/><g transform="translate(${x1} ${y1}) rotate(${an})"><path d="M.24 0h.2m-.02 0l.1-.07m-.1.070l.1.070" stroke="#d3173b" stroke-width=".04" fill="none"/><ellipse rx=".29" ry=".22" fill="${c1}" stroke="#0004" stroke-width=".03"/><circle cx=".08" cy="-.1" r=".07" fill="#fff"/><circle cx=".08" cy=".1" r=".07" fill="#fff"/><circle cx=".1" cy="-.1" r=".035"/><circle cx=".1" cy=".1" r=".035"/></g>`;
         }
-        return `<svg viewBox="-.22 -.22 10.440 10.440"><rect x="-.22" y="-.22" width="10.440" height="10.440" rx=".35" fill="#7a4422"/>${s}</svg>`;
+        return `<svg viewBox="-.22 -.22 10.440 10.440">${s}<path d="M0 10V0h10" fill="none" stroke="#0005" stroke-width=".1"/></svg>`;
       };
       const W = 10.44, dyn = v.pos.map((n, p) => { const g = v.pos.map((x, q) => x === n ? q : -1).filter(q => q >= 0), i = g.indexOf(p), k = g.length; let [x, y] = xyS(n); if (n < 1) { x = .3 + p * .42; y = 9.72 } else if (k > 1) { x += (i - (k - 1) / 2) * .26 } const z = n < 1 ? .55 : .72; return `<svg class="tok" data-id="s${p}" style="--c:${PC[p]};width:${z / W * 100}%;height:${z * 1.3 / W * 100}%;left:${(x + .22 - z / 2) / W * 100}%;top:${(y + .3 - z) / W * 100}%;z-index:${p === v.turn ? 9 : p}"><use href="#tok"/></svg>` }).join('');
       const nm = v.turn >= 0 ? esc(v.names[v.turn]) : '';
       boardView(v, ctx, {
-        k: 'snakes', key: 's', static: stat, dyn, players: v.pos.map((x, p) => ({ turn: v.turn === p, sub: x ? 'Khaana ' + x : 'Shuruaat' })),
+        k: 'snakes', cls: 'framed', key: 's', static: stat, dyn, players: v.pos.map((x, p) => ({ turn: v.turn === p, sub: x ? 'Khaana ' + x : 'Shuruaat' })),
         msg: v.over ? '' : v.ev === 'up' ? 'Seedhi mil gayi!' : v.ev === 'down' ? 'Saanp ne kaat liya!' : mine ? (v.phase === 'roll' ? (v.pass ? nm + ', dice phenko' : 'Aapki baari') : '') : nm + ' ki baari',
         bar: `<button class="rollb" ${mine && v.phase === 'roll' ? A({ type: 'roll' }) : 'disabled'} style="--c:${PC[Math.max(0, v.turn)]}">${diceHTML(v.die, v.phase === 'rolled', 40)}<span>${mine && v.phase === 'roll' ? 'Dice phenko' : v.phase === 'roll' ? '…' : v.die}</span></button>`,
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'Khaana'], v.names.map((n, p) => [esc(n), v.pos[p]])), v.win === v.me || v.pass) : ''

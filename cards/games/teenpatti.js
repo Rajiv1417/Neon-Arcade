@@ -1,5 +1,6 @@
 /* Teen Patti */
 (function () {
+  const chipStack = (pot, boot) => { const n = Math.min(24, Math.max(3, Math.round(Math.sqrt(pot / boot) * 2.2))), C = ['#e5484d', '#2f7de1', '#1f9d61', '#1b1f63']; let h = ''; for (let i = 0; i < n; i++) { const k = i % 4, y = Math.floor(i / 4), x = 13 + k * 25; h += `<g transform="translate(${x} ${46 - y * 5 - (k === 1 || k === 2 ? 0 : 3)})"><ellipse cy="3.500" rx="12" ry="6" fill="#0005"/><path d="M-12 0v3.500a12 6 0 0 0 24 0V0z" fill="${C[k]}"/><path d="M-7 4.500v3.600M0 5.800v3.700M7 4.500v3.600" stroke="#fff" stroke-width="3"/><ellipse rx="12" ry="6" fill="${C[k]}"/><ellipse rx="12" ry="6" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/><ellipse rx="7" ry="3.400" fill="#fff" opacity=".9"/></g>` } return `<svg viewBox="0 0 101 58" width="92">${h}</svg>` };
 
   /* ================= TEEN PATTI ================= */
   const CAT = ['', 'High Card', 'Pair', 'Color', 'Sequence', 'Pure Sequence', 'Trail'];
@@ -85,18 +86,18 @@
       };
     },
     render(v, ctx) {
-      if (ctx.prev && v.pot > ctx.prev.pot) sfx('chip'); if (v.turn === v.me && ctx.prev?.turn !== v.me) sfx('turn');
-      const seats = v.names.map((_, p) => ({ badge: `<span class="coin">⛁ ${v.chips[p]}</span> · ${v.packed[p] ? 'Packed' : v.seen[p] ? 'Seen' : 'Blind'}`, turn: v.turn === p, out: v.packed[p], dealer: v.dealer === p }));
+      if (ctx.prev && v.pot > ctx.prev.pot) { sfx('chip'); const q = v.chips.findIndex((c, i) => c < ctx.prev.chips[i]); if (q >= 0) setTimeout(() => flyCoins(q === v.me ? $('.mybd .av', ctx.el) : $(`#st-${q} .av`, ctx.el), $('.potc', ctx.el)), 20) } if (v.turn === v.me && ctx.prev?.turn !== v.me) sfx('turn');
+      const seats = v.names.map((_, p) => ({ badge: `<span class="coin"><i class="coi"></i>${v.chips[p]}</span> · ${v.packed[p] ? 'Packed' : v.seen[p] ? 'Seen' : 'Blind'}`, turn: v.turn === p, out: v.packed[p], dealer: v.dealer === p }));
       let center = '';
       for (let p = 0; p < v.n; p++) {
         if (p === v.me) continue;
-        const xy = seatXY(p, v), x = xy.x, y = xy.y + 11;
+        const xy = seatXY(p, v), x = xy.x, y = xy.y + (innerWidth < 560 ? 15 : 12);
         const shown = !!v.hands[p], sc = shown ? .62 : .5;
         center += `<div style="position:absolute;left:${x}%;transform:translateX(-50%);top:calc(${y}% - var(--tcw)*.35);display:flex">${[0, 1, 2].map(i => `<div style="margin-left:${i ? `calc(var(--tcw)*-${shown ? .3 : .38})` : 0}">${cardHTML(v.hands[p]?.[i], { back: !shown, noid: true, style: `--cw:calc(var(--tcw)*${sc})`, cls: v.packed[p] ? 'dim' : '' })}</div>`).join('')}</div>`;
       }
-      center += `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center"><div style="font-size:11px;font-weight:800;color:#ffffffaa;letter-spacing:.1em">POT</div><div class="coin" style="font-size:26px">⛁ ${v.pot}</div><div style="font-size:11px;color:#ffffffaa">Stake ${v.stake}</div></div>`;
+      center += `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center"><div style="font-size:11px;font-weight:800;color:#ffffffaa;letter-spacing:.1em">POT</div><div class="potc">${chipStack(v.pot, v.boot)}</div><div class="coin" style="font-size:25px;line-height:1.1">${v.pot}</div><div style="font-size:11px;color:#ffffffaa">Stake ${v.stake}</div></div>`;
       const mine = v.mine ? sortHand(v.mine) : [{ id: 'x1' }, { id: 'x2' }, { id: 'x3' }];
-      const hand = `<div class="hand" style="--hcw:${Math.min(84, Math.round(innerWidth / 5))}px;gap:6px">${mine.map(c => cardHTML(v.mine ? c : null, { back: !v.mine, noid: true, cls: v.packed[v.me] ? 'dim' : '' })).join('')}</div>`;
+      const hand = `<div class="hand" style="--hcw:${Math.min(84, Math.round(innerWidth / 5))}px;gap:6px">${mine.map(c => cardHTML(v.mine ? c : null, { back: !v.mine, noid: true, cls: (v.packed[v.me] ? 'dim' : '') + (v.mine && ctx.prev && !ctx.prev.mine ? ' flip' : '') })).join('')}</div>`;
       const my = v.turn === v.me && v.phase === 'bet', mult = v.seen[v.me] ? 2 : 1;
       let bar = '';
       if (v.sideReq >= 0) bar = `<span style="font-weight:800;font-size:13px">${esc(v.names[v.sideReq])} side show maang raha hai</span><button class="btn sm pri" ${A({ type: 'side_ok' })}>Accept</button><button class="btn sm" ${A({ type: 'side_no' })}>Deny</button>`;
@@ -113,9 +114,9 @@
       if (v.phase === 'end' && v.res) {
         if (!ctx.prev || ctx.prev.phase !== 'end') sfx(v.res.w === v.me ? 'win' : 'lose');
         const rows = v.res.show.map(p => [esc(v.names[p]) + (p === v.res.w ? '' : ''), v.hands[p] ? v.hands[p].map(cardText).join(' ') : '—', CAT[v.res.cats[p]] || '']);
-        overlay = readyOverlay(v, `${esc(v.names[v.res.w])} wins ⛁ ${v.res.pot}`, (rows.length ? scoreTable(['Player', 'Cards', 'Hand'], rows) : '<p>Baaki sab ne pack kiya.</p>') + (v.res.rebuy.length ? `<p class="mut">Free rebuy: ${v.res.rebuy.map(p => esc(v.names[p])).join(', ')}</p>` : ''), 'Next Hand');
+        overlay = readyOverlay(v, `${esc(v.names[v.res.w])} wins <i class="coi"></i>${v.res.pot}`, (rows.length ? scoreTable(['Player', 'Cards', 'Hand'], rows) : '<p>Baaki sab ne pack kiya.</p>') + (v.res.rebuy.length ? `<p class="mut">Free rebuy: ${v.res.rebuy.map(p => esc(v.names[p])).join(', ')}</p>` : ''), 'Next Hand');
       }
-      ctx.el.innerHTML = tableHTML(v, { seats, center, info: `<span class="pill">Boot ${v.boot}</span>`, info2: `<span class="pill coin">⛁ ${v.chips[v.me]}</span>${v.cat ? `<span class="pill">${v.cat}</span>` : ''}`, msg, hand, bar, overlay });
+      ctx.el.innerHTML = tableHTML(v, { seats, center, info: `<span class="pill">Boot ${v.boot}</span>`, info2: `<span class="pill coin"><i class="coi"></i>${v.chips[v.me]}</span>${v.cat ? `<span class="pill">${v.cat}</span>` : ''}`, msg, hand, bar, overlay });
     }
   });
   const actives = st => st.packed.map((x, i) => x ? -1 : i).filter(i => i >= 0);

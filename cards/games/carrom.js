@@ -77,7 +77,7 @@ const Carrom = (() => {
       const root = boardView(v, ctx, {
         k: 'carrom', key: 'c', cls: 'crw', static: () => '<canvas class="crc"></canvas>',
         players: v.sc.map((s, p) => ({ turn: v.turn === p, sub: `<b class="pt">${s}</b> <i class="cd w"></i>${v.got[p].w} <i class="cd b"></i>${v.got[p].b}${v.got[p].q ? ' <i class="cd q"></i>' : ''}` })),
-        msg: v.over ? '' : v.log ? esc(v.log) : mine ? (v.pass ? `${esc(v.names[v.turn])}: ` : '') + 'Peeche kheencho aur chhodo' : v.phase === 'aim' ? `${esc(v.names[v.turn])} nishana laga raha hai…` : '',
+        msg: v.over ? '' : v.log ? esc(v.log) : mine ? (v.pass ? `${esc(v.names[v.turn])}: ` : '') + 'Peeche kheencho aur chhodo' : v.phase === 'aim' ? `${esc(v.names[v.turn])} ka nishana` : '',
         bar: mine ? '<input type="range" id="crS" class="crs" min="24" max="76" step=".25" aria-label="Striker ki jagah">' : '',
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'White', 'Black', 'Rani', 'Points'], v.names.map((n, p) => [esc(n), v.got[p].w, v.got[p].b, v.got[p].q, `<b>${v.sc[p]}</b>`])), v.win === v.me || v.pass) : ''
       });

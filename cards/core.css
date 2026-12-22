@@ -248,3 +248,48 @@ table.sc td:first-child,table.sc th:first-child{text-align:left}
 .crw .bdy{pointer-events:none}
 .bwrap{isolation:isolate}
 @media (min-width:560px){.gm.wide .cv{width:300px;flex:0 0 auto;height:190px}}
+/* ---------- faces, scenes, textures ---------- */
+.fc{display:block;width:100%;height:100%;border-radius:50%}
+.av,.pav{background:none!important;overflow:visible}.av{border:2.5px solid #fff;box-shadow:0 2px 5px #0005}.pav{width:36px;height:36px;box-shadow:0 0 0 2px var(--c)}
+.seat .av{width:50px;height:50px}.iconbtn.me{padding:0;background:none;box-shadow:0 0 0 2.5px #fff,0 2px 6px #1b1f6355}
+.mybd{display:flex;align-items:center;justify-content:center;gap:9px}.mybd .av{width:38px;height:38px}.mybd.turn .av{border-color:var(--gold);animation:pulse 1.2s infinite}
+.fpick{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.fpick button{border:3px solid transparent;border-radius:50%;padding:0;background:none;aspect-ratio:1}.fpick button.on{border-color:var(--navy)}
+.scene .topbar .iconbtn{box-shadow:0 2px 0 #0002,0 2px 8px #0002}
+.scene.dk .topbar .ttl,.scene.dk .mybd{color:#fff}.scene.dk .mybd .coin{color:var(--gold)}.scene.dk .bar .mut{color:#fff!important}
+.scene .bmsg{align-self:center;background:#fffffff0;border-radius:99px;padding:6px 16px;margin:4px 10px 5px;min-height:0;box-shadow:0 2px 6px #0002}.scene .bmsg:empty{visibility:hidden;height:31px}
+.scene .pl{box-shadow:0 2px 6px #0002}.strip.mine{grid-template-columns:minmax(0,250px);justify-content:center;padding:0 10px 2px}.strip.mine:empty{display:none}
+.strip[data-n="1"]{grid-template-columns:minmax(0,250px);justify-content:center}.strip[data-n="2"]{grid-template-columns:repeat(2,1fr)}
+.strip[data-n="4"]{grid-template-columns:repeat(2,1fr)}
+.pl.turn{background:#fff;box-shadow:0 0 0 3px var(--c),0 3px 10px #0003;border-color:transparent}.pl.turn .pav{animation:bob .7s infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}
+.felt,.solb{border-color:transparent;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#ffffff2b 0,transparent 55%) padding-box padding-box,radial-gradient(ellipse at 50% 50%,transparent 45%,#00000073 100%) padding-box padding-box,var(--felt) padding-box padding-box,linear-gradient(160deg,#ffffff4d,transparent 30%,#0006) border-box border-box,var(--oak) border-box border-box;box-shadow:inset 0 0 0 2px #e9c06a,inset 0 7px 22px #000a,0 5px 12px #0006}
+.felt::before{border:2px dashed #ffffff26}
+.framed{padding:0}.framed::before,.chw::before,.nsw::before{content:"";position:absolute;inset:0;border-radius:16px;background:linear-gradient(160deg,#ffffff55,transparent 30%,#0006),var(--oak);box-shadow:0 7px 16px #0006,inset 0 0 0 1px #0004}
+.framed .bst>svg{inset:2.6%;width:94.8%;height:94.8%;border-radius:4px;box-shadow:0 0 0 2px #e9c06a}.framed .bdy{inset:2.6%}
+.chw,.nsw{background:none;box-shadow:none}
+.chb{box-shadow:0 0 0 2px #e9c06a,0 0 0 4px #3a1b0c}
+.sq{background:var(--teak);background-size:260%}.sq.lt{background:var(--maple);background-size:260%}
+.sq:nth-child(3n){background-position:40% 60%}.sq:nth-child(5n){background-position:80% 20%}.sq:nth-child(7n){background-position:15% 90%}
+.bst .chb::after{content:"";position:absolute;inset:0;background:linear-gradient(150deg,#ffffff38,transparent 38%,#00000026);pointer-events:none}
+.cpc{filter:drop-shadow(0 3px 2px #0008)}
+.pc:not(.slot):not(.back)::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(150deg,#fff0 45%,#6a5acd17);pointer-events:none}
+.pc.flip{animation:flipin .4s both}.pc.flip:nth-child(2){animation-delay:.1s}.pc.flip:nth-child(3){animation-delay:.2s}
+.coi{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3b8,#ffc83d 45%,#c98200);box-shadow:inset 0 0 0 1px #9a6200,inset 0 0 0 2.5px #ffe08a;margin-right:3px;vertical-align:-.12em}
+.flyc{position:fixed;z-index:150;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff3b8,#ffc83d 45%,#c98200);box-shadow:inset 0 0 0 1px #9a6200,inset 0 0 0 3px #ffe08a,0 2px 4px #0006;pointer-events:none}
+.potc{height:52px;margin-bottom:-2px}
+.nc{background:linear-gradient(#fffdf6,#f8ecd4)}.nc svg{width:auto;height:41%;max-height:none}.nc.cn{background:linear-gradient(#ffefc9,#ffd994)}
+.gs{background:linear-gradient(135deg,#ffffff66,transparent 60%),var(--g)}
+.nctr{background:radial-gradient(circle at 50% 30%,#ffffffc0,transparent 60%),linear-gradient(#bfe6f7,#cdeccb);box-shadow:inset 0 3px 12px #0003}
+.nl{text-shadow:0 2px 0 #fff,0 4px 7px #0003}.dh svg{width:26px;height:26px;vertical-align:-7px;margin-right:7px}
+.deed{box-shadow:0 4px 14px #0004}
+.df{background:linear-gradient(145deg,#fff,#e4e1f5);border-radius:22%}.df b{box-shadow:inset 0 1px 2px #0009}
+.dice{filter:drop-shadow(0 4px 3px #0005)}
+.rollb{background:linear-gradient(#ffffff40,#fff0 50%,#0002),var(--c);box-shadow:0 4px 0 #0004,0 6px 12px #0003}
+.btn.pri{background:linear-gradient(#3239a0,#1b1f63)}.btn.gold{background:linear-gradient(#ffd465,#ffab1f)}
+.ttw{background:linear-gradient(160deg,#ffffff4d,transparent 30%,#0006),var(--oak);box-shadow:0 7px 16px #0006}
+.ttc{background:linear-gradient(#fff5e2,#f3d9ae);box-shadow:inset 0 -5px 0 #c99a5a,0 3px 5px #0005}.ttc.win{background:linear-gradient(#fff3b8,#ffc83d)}.ttc svg{filter:drop-shadow(0 3px 2px #0004)}
+.paper{box-shadow:0 6px 16px #0003}
+.bgc{background:linear-gradient(#fff,#e9e7fb);box-shadow:inset 0 -4px 0 #cfccf0}.bgc.on{background:linear-gradient(#ffeab5,#ffcf5e);box-shadow:inset 0 -3px 0 #dba42e}.bgc.dn{background:linear-gradient(#38c07f,#1a8a55);box-shadow:inset 0 -3px 0 #0f6a3e}
+.crw{box-shadow:0 7px 18px #0006}
+.gm,.play2,.roomcard{box-shadow:0 3px 0 #cfccf0,0 8px 18px #1b1f6314}.play2,.roomcard{background:linear-gradient(120deg,#343bb0,#1b1f63 70%);box-shadow:0 8px 18px #1b1f6340}
+.gm .cv{box-shadow:inset 0 -20px 20px #0002}
+.nctr::before{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:var(--sky) center bottom/100% auto no-repeat;opacity:.55;pointer-events:none}.nctr>*{position:relative}

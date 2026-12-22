@@ -22,7 +22,7 @@ const isHost = () => R.role === 'host';
 /* ---------- navigation ---------- */
 function setView(v, push = true) {
   $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v' + v[0].toUpperCase() + v.slice(1)));
-  curView = v;
+  curView = v; setScene(v === 'play' ? S.G?.id : '');
   if (push) history.pushState({ v }, '');
   const tab = TABS.includes(v);
   $('#nav').classList.toggle('hide', !tab);
@@ -30,7 +30,7 @@ function setView(v, push = true) {
   $('#tbBack').innerHTML = ICO.back; $('#tbBack').style.display = tab ? 'none' : '';
   $('#tbTitle').classList.toggle('c', !tab); $('#tbRules').classList.toggle('me', tab);
   const rules = (v === 'play' || v === 'setup') && S.G?.rules;
-  $('#tbRules').innerHTML = tab ? initials(store.get('name', '') || '?') : rules ? ICO.help : '';
+  $('#tbRules').innerHTML = tab ? faceSVG(myFace(), '#ffc83d') : rules ? ICO.help : '';
   $('#tbRules').style.visibility = tab || rules ? 'visible' : 'hidden';
   const T = { home: 'Neon Arcade', room: 'Room', settings: 'Settings' };
   $('#tbTitle').textContent = T[v] || S.G?.name || 'Neon Arcade';
@@ -52,10 +52,10 @@ function gameName(g) { return g ? GAMES[g.id]?.name || '' : '' }
 function renderHome() {
   let top;
   if (inRoom()) {
-    const names = R.members.map(m => m.name);
+    const names = R.members;
     const status = !R.ready ? 'Connecting…' : R.game ? `Chal raha hai: <b style="color:#fff">${esc(gameName(R.game))}</b>` : isHost() ? 'Koi bhi game chuno, sabke phone par khulega' : 'Host game chun raha hai…';
     top = `<button class="roomcard" id="hmRoom" style="width:100%;text-align:left"><div style="flex:1;min-width:0"><div class="big">${esc(R.code || '····')}</div><div class="sub">${status}</div></div>
-      <div class="avs">${names.slice(0, 4).map((n, i) => `<span class="av" style="background:${PC[i % 6]}">${initials(n)}</span>`).join('')}${names.length > 4 ? `<span class="av">+${names.length - 4}</span>` : ''}</div></button>
+      <div class="avs">${names.slice(0, 4).map((n, i) => `<span class="av">${faceSVG(n.face ?? faceOf(n.name), PC[i % 6])}</span>`).join('')}${names.length > 4 ? `<span class="av">+${names.length - 4}</span>` : ''}</div></button>
       ${R.game && !isHost() && S.view ? `<button class="btn gold block" id="hmBack" style="margin-top:10px">Game par wapas jao</button>` : ''}`;
   } else top = `<div class="play2"><div style="flex:1;min-width:0"><b>Doston ke saath khelo</b><span>Ek code, saare games</span></div><button class="btn ghost" id="hmJoin">Join</button><button class="btn gold" id="hmCreate">Room banao</button></div>`;
   const card = (id, i, k) => { const G = GAMES[id], w = k === 'g2' && i === 0 && id === 'nagarseth'; return `<button class="gm ${w ? 'wide' : ''}" data-g="${id}">${coverSVG(id)}<span class="tx"><b>${esc(G.name)}</b><small>${w ? esc(G.tag) + '. ' : ''}${k === 'g3' ? '' : plText(G)}</small></span></button>` };
@@ -111,16 +111,16 @@ async function startGame(pass) {
   const myName = await askName();
   const names = [], humans = [], pool = shuffle(BOTN.slice());
   const cids = {};
-  const members = isHost() ? R.members : pass ? Array.from({ length: n }, (_, i) => ({ name: i ? 'Player ' + (i + 1) : myName, cid: null })) : [{ name: myName, cid: null }];
-  let b = 0;
+  const members = isHost() ? R.members : pass ? Array.from({ length: n }, (_, i) => ({ name: i ? 'Player ' + (i + 1) : myName, cid: null, face: (myFace() + i * 5) % 12 })) : [{ name: myName, cid: null, face: myFace() }];
+  let b = 0; const faces = [];
   for (let i = 0; i < n; i++) {
     const m = members[i];
-    if (m) { names.push(m.name); humans.push(true); if (m.cid) cids[m.cid] = i }
-    else { names.push(pool[b++ % pool.length]); humans.push(false) }
+    if (m) { names.push(m.name); faces.push(m.face ?? faceOf(m.name)); humans.push(true); if (m.cid) cids[m.cid] = i }
+    else { names.push(pool[b % pool.length]); faces.push(faceOf(pool[b++ % pool.length])); humans.push(false) }
   }
   clearTimeout(S.timer);
   const st = G.setup({ n, names, humans, opts: S.cfg.opts });
-  st.n = n; st.names = names; st.humans = humans;
+  st.n = n; st.names = names; st.humans = humans; st.faces = faces;
   Object.assign(S, { st, me: 0, cids, view: null, prev: null, mode: isHost() ? 'host' : pass ? 'pass' : 'local', net: isHost() ? R.net : null });
   if (isHost()) {
     R.game = { kind: "card", id: G.id }; R.gone = null;
@@ -134,13 +134,13 @@ async function startGame(pass) {
 /* ---------- room: host ---------- */
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += A[rnd(A.length)]; return c }
 function roomBroadcast() {
-  R.members.forEach((m, i) => { if (m.cid) R.net.send(m.cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name })), youIdx: i, game: R.game }) });
+  R.members.forEach((m, i) => { if (m.cid) R.net.send(m.cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name, face: x.face })), youIdx: i, game: R.game }) });
   refreshTab();
 }
 async function createRoom(T) {
   const name = await askName();
   leaveRoom(true);
-  Object.assign(R, { role: 'host', T, code: newCode(), ready: false, members: [{ name, cid: null }], game: null });
+  Object.assign(R, { role: 'host', T, code: newCode(), ready: false, members: [{ name, cid: null, face: myFace() }], game: null });
   refreshTab();
   const net = await T.host(R.code, {
     onReady(i) { R.ready = true; R.ips = i.ips || []; refreshTab(); sfx('turn') },
@@ -151,7 +151,7 @@ async function createRoom(T) {
         if (R.members.some(x => x.cid === cid)) { resync(cid); return }
         if (R.members.length >= MAX_ROOM) { R.net.send(cid, { t: 'full' }); return }
         const nm = String(m.name || 'Guest').slice(0, 12);
-        R.members.push({ name: nm, cid }); 
+        R.members.push({ name: nm, cid, face: Number.isInteger(m.face) ? m.face : undefined }); 
         const old = S.st && S.mode === 'host' ? S.st.names.findIndex((x, i) => i && x === nm && R.gone?.[i] === nm && !S.st.humans[i]) : -1;
         if (old > 0) { S.cids[cid] = old; S.st.humans[old] = true; delete R.gone[old] }
         roomBroadcast(); toast(nm + (old > 0 ? ' wapas aa gaya' : ' room mein aaya')); sfx('turn');
@@ -174,7 +174,7 @@ async function createRoom(T) {
 /* a guest reconnected: send room, game and the latest table again */
 function resync(cid) {
   const i = R.members.findIndex(x => x.cid === cid); if (i < 0) return;
-  R.net.send(cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name })), youIdx: i, game: R.game });
+  R.net.send(cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name, face: x.face })), youIdx: i, game: R.game });
   if (!R.game) { R.net.send(cid, { t: 'lobby', q: 1 }); return }
   const seat = S.cids[cid]; if (seat == null) return;
   R.net.send(cid, { t: 'start', game: R.game.id, seat, again: 1 });
@@ -195,7 +195,7 @@ async function joinRoom(T, target) {
   refreshTab(); toast('Connecting…');
   try { LanPlugin()?.stopDiscovery() } catch (e) { }
   const net = await T.join(target, {
-    onOpen() { R.net?.send({ t: 'hello', name }) },
+    onOpen() { R.net?.send({ t: 'hello', name, face: myFace() }) },
     onMsg(m) {
       if (m.t === 'room') {
         const first = !R.ready; R.ready = true;
@@ -270,7 +270,7 @@ async function renderRoom() {
     }
     return;
   }
-  const rows = R.members.map((m, i) => `<div class="seatrow"><span class="av" style="background:${PC[i % 6]}">${initials(m.name)}</span><span style="flex:1">${esc(m.name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ''}${(isHost() ? i === 0 : i === R.myIdx) ? '<span class="tag p">You</span>' : ''}</div>`).join('');
+  const rows = R.members.map((m, i) => `<div class="seatrow"><span class="av">${faceSVG(m.face ?? faceOf(m.name), PC[i % 6])}</span><span style="flex:1">${esc(m.name)}</span>${i === 0 ? '<span class="tag">Host</span>' : ''}${(isHost() ? i === 0 : i === R.myIdx) ? '<span class="tag p">You</span>' : ''}</div>`).join('');
   const lanNote = R.T === Lan && isHost() ? `<p class="mut" style="font-size:12.5px;text-align:center;margin:4px 0 0">Dost isi WiFi/hotspot par Room → Nearby mein dekhein${R.ips.length ? `<br>IP: <b style="color:var(--txt)">${R.ips.join(', ')}</b>` : ''}</p>` : '';
   $('#vRoom').innerHTML = `<div class="wrap" style="max-width:520px">
     <div class="card" style="text-align:center"><div class="mut" style="font-size:12px;font-weight:700">${R.T === Lan ? 'WIFI / HOTSPOT ROOM' : 'ROOM CODE'}</div>
@@ -297,10 +297,10 @@ function renderSettings() {
   const nat = Lan.avail(), build = window.appBuild ? window.appBuild() : 0;
   const sw = on => `<span class="sw ${on ? 'on' : ''}"></span>`;
   $('#vSettings').innerHTML = `<div class="wrap" style="max-width:520px">
-    <div class="row" style="gap:14px;margin:4px 2px 18px;flex-wrap:nowrap"><span style="width:56px;height:56px;border-radius:16px;background:var(--navy);display:flex;align-items:center;justify-content:center;font:800 28px var(--disp);color:var(--sun)">N</span>
-      <div><div style="font-size:19px;font-weight:800">Neon Arcade</div><div class="mut" style="font-size:12.5px;margin-top:2px">${nat ? 'Android app · build ' + (build || '?') : 'Web version'}</div></div></div>
+    <div class="row" style="gap:14px;margin:4px 2px 18px;flex-wrap:nowrap"><span style="width:64px;height:64px;flex:0 0 auto">${faceSVG(myFace(), "#ffc83d")}</span>
+      <div><div style="font:800 23px/1.1 var(--disp)">${esc(store.get("name", "Neon Arcade"))}</div><div class="mut" style="font-size:12.5px;margin-top:2px">${nat ? 'Neon Arcade · build ' + (build || '?') : 'Neon Arcade · website'}</div></div></div>
     <div class="list">
-      <button class="li" data-s="name"><span class="lt">Your name<span class="ls">Room mein sabko yahi dikhega</span></span><span class="lv">${esc(store.get('name', 'Set'))} ›</span></button>
+      <button class="li" data-s="name"><span class="lt">Naam aur chehra<span class="ls">Room mein sabko yahi dikhenge</span></span><span class="lv">${esc(store.get('name', 'Set'))} ›</span></button>
       <button class="li" data-s="snd"><span class="lt">Sound</span>${sw(store.get('snd', true))}</button>
       <button class="li" data-s="fast"><span class="lt">Fast mode<span class="ls">Bots aur animations tez</span></span>${sw(store.get('fast', false))}</button>
     </div>
@@ -371,7 +371,7 @@ function showRules() { modal({ title: S.G?.name || 'Rules', html: S.G?.rules || 
 /* ---------- boot ---------- */
 addEventListener('DOMContentLoaded', () => {
   $('#tbBack').onclick = () => history.back();
-  $('#tbRules').onclick = async () => { if (TABS.includes(curView)) { await askName(true); $('#tbRules').textContent = initials(store.get('name', '')); if (curView === 'settings') renderSettings(); if (inRoom()) toast('Naya naam agle room mein dikhega') } else showRules() };
+  $('#tbRules').onclick = async () => { if (TABS.includes(curView)) { await askName(true); $('#tbRules').innerHTML = faceSVG(myFace(), '#ffc83d'); if (curView === 'settings') renderSettings(); if (inRoom()) toast('Naya naam agle room mein dikhega') } else showRules() };
   $$('#nav button').forEach(b => b.onclick = () => setView(b.dataset.tab, false));
   $('#vPlay').addEventListener('click', e => {
     const t = e.target.closest('[data-a]'); if (!t) return;
