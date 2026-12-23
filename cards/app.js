@@ -165,7 +165,8 @@ async function createRoom(T) {
       } else if (R.tv && (m.t === 'pick' || m.t === 'end')) {
         if (R.members[0]?.cid !== cid) return;
         if (m.t === 'pick') tvPick(String(m.game), m.cfg); else if (R.game) { endRoomGame(); setView('home', false) }
-      } else if (m.t === 'act' && S.st && S.cids[cid] != null) {
+      } else if (m.t === 'aim' && R.tv && S.st && S.cids[cid] != null) S.G.onAim?.(S.cids[cid], m);
+      else if (m.t === 'act' && S.st && S.cids[cid] != null) {
         const r = hostAct(S.cids[cid], m.a); if (r !== true && r) R.net.send(cid, { t: 'err', m: r });
       };
     },
@@ -224,7 +225,7 @@ async function joinRoom(T, target) {
         if (curView === 'play') showView(m.v); else { S.prev = S.view; S.view = m.v }
       }
       else if (m.t === 'lobby') { if (m.q && S.mode !== 'guest') return; cleanupGame(); R.game = null; setView('home'); toast('Game khatam — room mein wapas') }
-      else if (m.t === 'err') toast(m.m);
+      else if (m.t === 'err') { toast(m.m); padFree() }
       else if (m.t === 'full') { toast('Room full hai'); leaveRoom(true); refreshTab() }
     },
     onClose() { if (R.role === 'guest') { toast('Room band ho gaya'); leaveRoom(true); setView('home') } },

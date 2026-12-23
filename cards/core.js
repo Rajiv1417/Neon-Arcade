@@ -71,21 +71,43 @@ function flipRender(root, fn) {
   $$('[id^="st-"]', root).forEach(e => seatRects[e.id] = e.getBoundingClientRect());
   fn();
   if (store.get('fast', false) && store.get('noanim', false)) return;
+  /* read every position first, then write: one layout pass instead of one per piece */
+  const mv = [];
   $$('[data-id]', root).forEach(e => {
     let r = prev[e.dataset.id];
     if (!r && e.dataset.from) r = seatRects[e.dataset.from] || $('#' + e.dataset.from, root)?.getBoundingClientRect();
     if (!r) return;
-    const n = e.getBoundingClientRect();
-    if (!n.width) return;
+    const n = e.getBoundingClientRect(); if (!n.width) return;
     const dx = r.left - n.left, dy = r.top - n.top, sc = r.width ? r.width / n.width : 1;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sc - 1) < .02) return;
-    e.style.transition = 'none'; e.style.transformOrigin = '0 0';
-    e.style.transform = `translate(${dx}px,${dy}px) scale(${sc})`;
-    e.getBoundingClientRect();
-    e.style.transition = 'transform .34s cubic-bezier(.2,.8,.2,1)';
-    e.style.transform = '';
-    e.addEventListener('transitionend', () => { e.style.transition = ''; e.style.transformOrigin = '' }, { once: true });
+    // a token walking cell by cell moves evenly and arrives before the next step
+    mv.push([e, dx, dy, sc, !e.classList.contains('tok') ? '.34s cubic-bezier(.2,.8,.2,1)' : Math.hypot(dx, dy) < n.width * 3.4 ? '.15s linear' : '.5s ease-in-out']);
   });
+  if (!mv.length) return;
+  for (const [e, dx, dy, sc] of mv) { e.style.transition = 'none'; e.style.transformOrigin = '0 0'; e.style.transform = `translate(${dx}px,${dy}px) scale(${sc})` }
+  root.getBoundingClientRect();
+  for (const [e, , , , t] of mv) {
+    e.style.transition = 'transform ' + t; e.style.transform = '';
+    e.addEventListener('transitionend', () => { e.style.transition = ''; e.style.transformOrigin = '' }, { once: true });
+  }
+}
+
+/* update el to match html, touching only what changed (rebuilding a whole board on every step made TVs lag) */
+function morph(el, html) { const t = document.createElement('template'); t.innerHTML = html; _sync(el, t.content) }
+function _sync(a, b) {
+  const L = [...b.childNodes], id = n => n?.dataset?.id;
+  L.forEach((n, i) => {
+    let o = a.childNodes[i];
+    if (id(n) && id(o) !== id(n)) { const k = [...a.childNodes].find((x, j) => j > i && id(x) === id(n)); if (k) { a.insertBefore(k, o); o = k } }
+    if (!o) { a.appendChild(n); return }
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || id(o) !== id(n)) { if (id(o)) a.insertBefore(n, o); else a.replaceChild(n, o); return }
+    if (o.nodeType !== 1) { if (o.data !== n.data) o.data = n.data; return }
+    if (o.isEqualNode(n)) return;
+    for (const { name, value } of n.attributes) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+    for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
+    _sync(o, n);
+  });
+  while (a.childNodes.length > L.length) a.lastChild.remove();
 }
 
 /* ---------- UI helpers ---------- */
@@ -215,6 +237,7 @@ function hostStep() {
 function broadcast() {
   const G = S.G, st = S.st;
   for (const cid in S.cids) {
+    if (R.tv && G.pad && st.phase === 'move') break; // controllers don't need every step, only the TV does
     const seat = S.cids[cid];
     if (st.humans[seat]) S.net.send(cid, { t: 'view', v: decorate(G.view(st, seat), seat) });
   }
@@ -230,19 +253,39 @@ function hostAct(seat, a) {
   return r;
 }
 function act(a) {
-  if (S.mode === 'guest') { S.net.send({ t: 'act', a }); return }
+  if (S.mode === 'guest') { S.net.send({ t: 'act', a }); padSent(); return }
   const r = hostAct(S.me, a);
   if (r !== true && r) toast(r);
 }
 function showView(v) {
   S.prev = S.view; S.view = v = JSON.parse(JSON.stringify(v)); // a copy: the host engine changes its arrays in place, and prev must keep the old values
   const el = $('#vPlay');
+  if (onPad()) { padRender(v, el); return }
   flipRender(el, () => S.G.render(v, { el, prev: S.prev }));
   if (TV) tvAfter();
 }
 
 /* redraw after a local tap: nothing new happened, so prev = current (no repeated sounds) */
-function rerender() { const el = $('#vPlay'); flipRender(el, () => S.G.render(S.view, { el, prev: S.view })) }
+function rerender() { const el = $('#vPlay'); if (onPad()) { padRender(S.view, el); return } flipRender(el, () => S.G.render(S.view, { el, prev: S.view })) }
+/* ---------- phone as a controller: in a TV room, games without secrets show only the controls ----------
+   G.pad(v, mine) returns {sub, title, body, btns, win} */
+const onPad = () => S.mode === 'guest' && typeof R !== 'undefined' && !!R.tv && !!S.G?.pad;
+function padRender(v, el) {
+  const mine = v.turn === v.me && !v.over, o = S.G.pad(v, mine), pv = S.prev;
+  if (mine && pv && pv !== v && pv.turn !== v.me) sfx('turn');
+  const title = v.over ? `${esc(o.win)} jeeta!` : o.title || (mine ? 'Aapki baari' : v.turn >= 0 ? `${esc(v.names[v.turn])} ki baari` : '');
+  if (!$('.pad', el)) el.innerHTML = '<div class="game pad"></div>';
+  const root = $('.pad', el); root.classList.remove('sent');
+  morph(root, `<div class="pdh ${mine ? 'turn' : ''}" style="--c:${o.col || PC[v.me]}"><span class="pav">${vFace(v, v.me)}</span><span class="pin"><b>${esc(v.names[v.me])}</b><small>${o.sub || ''}</small></span></div>
+    <div class="pdt"><b>${title}</b>${mine || v.over ? '' : '<span>Board TV par dekho</span>'}</div>
+    <div class="pdm">${v.over ? '' : o.body || ''}</div>
+    <div class="pdb">${v.over ? `<button class="btn pri block" ${A({ type: 'rematch' })}>Play again</button>` : o.btns || ''}</div>`);
+  S.G.padReady?.(v, mine, root);
+}
+/* instant answer to a tap, until the TV replies */
+function padSent() { const p = $('#vPlay .pad'); if (!p) return; p.classList.add('sent'); navigator.vibrate?.(25); clearTimeout(padSent.t); padSent.t = setTimeout(padFree, 3000) }
+function padFree() { $('#vPlay .pad')?.classList.remove('sent') }
+function padDice(v, mine, dice, roll) { const on = mine && v.phase === 'roll'; return `<button class="pdice" style="--c:${PC[Math.max(0, v.turn)]}" ${on ? A({ type: 'roll' }) : 'disabled'}><span class="pds">${dice.map(d => diceHTML(d, roll, 74)).join('')}</span><b>${on ? 'Dice phenko' : ''}</b></button>` }
 function turnSfx(v, prev) {
   if (!prev) { sfx('deal'); return }
   const tl = v.trick?.length || 0, pl = prev.trick?.length || 0;
@@ -329,14 +372,16 @@ function boardView(v, ctx, o) {
     el.innerHTML = `<div class="game bg" data-k="${o.k}"><div class="strip"></div><div class="bmid"><div class="bwrap ${o.cls || ''}"><div class="bst"></div><div class="bdy"></div></div></div><div class="bmsg"></div><div class="strip mine"></div><div class="bar"></div><div class="bov"></div></div>`;
     root = $('.bg', el); root._c = {};
   }
-  const put = (sel, html) => { if (root._c[sel] !== html) { root._c[sel] = html; $(sel, root).innerHTML = html } };
+  const put = (sel, html) => { if (root._c[sel] !== html) { root._c[sel] = html; if (sel === '.bov') $(sel, root).innerHTML = html; else morph($(sel, root), html) } };
   $('.strip', root).dataset.n = top.length;
   put('.strip', strip); put('.mine', mine); put('.bmsg', o.msg || ''); put('.bar', o.bar || '');
   const mid = $('.bmid', root), size = Math.floor(Math.min(mid.clientWidth - 12, mid.clientHeight - 8, TV ? 2000 : 640));
   const w = $('.bwrap', root); w.style.width = w.style.height = size + 'px'; w.style.setProperty('--bs', size + 'px');
   const stat = typeof o.static === 'function' ? null : o.static;
   if (root._sk !== o.key + size) { root._sk = o.key + size; $('.bst', root).innerHTML = stat ?? o.static(size) }
-  put('.bdy', typeof o.dyn === 'function' ? o.dyn(size) : o.dyn || '');
+  if (Array.isArray(o.dyn)) { // layers, each redrawn only when it changes
+    const b = $('.bdy', root); o.dyn.forEach((h, i) => { let l = b.children[i]; if (!l) { l = document.createElement('div'); l.className = 'nsb'; b.appendChild(l) } if (l._h !== h) { l._h = h; morph(l, h) } });
+  } else put('.bdy', typeof o.dyn === 'function' ? o.dyn(size) : o.dyn || '');
   put('.bov', o.overlay ? `<div class="ovl">${o.overlay}</div>` : '');
   return root;
 }

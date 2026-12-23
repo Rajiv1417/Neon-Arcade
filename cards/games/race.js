@@ -48,6 +48,14 @@
       return { type: 'mv', k: movable(st, p).sort((a, b) => sc(b) - sc(a))[0] };
     },
     view(st) { return { t: st.t, sl: st.sl, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, can: st.phase === 'pick' ? movable(st, st.turn) : [], over: st.phase === 'over', win: st.win, log: st.log, cuts: st.cuts, toasts: st.toasts } },
+    pad(v, mine) {
+      const t = v.t[v.me], pick = mine && v.phase === 'pick';
+      return {
+        sub: `${t.filter(x => x === 56).length}/4 ghar pahunchi${v.cuts[v.me] ? ` · ${v.cuts[v.me]} kaati` : ''}`, win: v.over ? v.names[v.win] : '', title: pick ? `${v.die} aaya. Kaunsi goti?` : '',
+        body: v.log ? `<p class="pdl">${v.log}</p>` : '',
+        btns: `<div class="pdk">${t.map((x, j) => `<button style="--c:${PC[v.me]}" class="${pick && v.can.includes(j) ? 'on' : ''}" ${pick && v.can.includes(j) ? A({ type: 'mv', k: j }) : 'disabled'}><svg viewBox="0 0 40 52"><use href="#tok"/><text class="tkn" x="20" y="20">${j + 1}</text></svg><small>${x < 0 ? 'Ghar mein' : x === 56 ? 'Pahunch gayi' : `${56 - x} baaki`}</small></button>`).join('')}</div>${padDice(v, mine, [v.die], v.phase === 'rolled')}`
+      };
+    },
     render(v, ctx) {
       const pv = ctx.prev; showToasts(v);
       if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else { let k = '', mv = 0; v.t.forEach((T, p) => T.forEach((x, j) => { const o = pv.t[p][j]; if (x === o) return; if (x < o) k = 'cut'; else { mv = x; if (o < 0) k = k || 'open'; else if (x === 56) k = k || 'home' } })); if (k) sfx(k); else if (mv) sfx('step', { r: .94 + mv % 6 * .045 }) } }
@@ -64,7 +72,7 @@
       };
       const by = {}, all = [];
       v.t.forEach((T, p) => T.forEach((x, j) => { const [r, c] = rotC2(cellOf(v.sl[p], x, j), k, x < 0), key = x === 56 ? 'h' + p : r + ',' + c; (by[key] = by[key] || []).push(all.length); all.push({ p, j, r, c, x, key }) }));
-      const dyn = all.map((o, i) => { const g = by[o.key], n = g.length, gi = g.indexOf(i), off = n > 1 ? (gi - (n - 1) / 2) * Math.min(.36, .8 / n) : 0, can = mine && o.p === v.me && v.can.includes(o.j), z = n > 1 ? .9 : 1.08; const px = (o.c + .5 + off + .35) / 15.7 * 100, py = (o.r + .5 + .35) / 15.7 * 100; return `<svg class="tok ${can ? 'can' : ''}" data-id="l${o.p}${o.j}" ${can ? A({ type: 'mv', k: o.j }) : ''} style="--c:${PC[o.p]};width:${z / 15.7 * 100}%;height:${z * 1.3 / 15.7 * 100}%;left:${px - z / 31.4 * 100}%;top:${py - z * .92 / 15.7 * 100}%;z-index:${Math.round(o.r * 10) + gi + (can ? 200 : 0)}"><use href="#tok"/></svg>` }).join('');
+      const dyn = all.map((o, i) => { const g = by[o.key], n = g.length, gi = g.indexOf(i), off = n > 1 ? (gi - (n - 1) / 2) * Math.min(.36, .8 / n) : 0, can = (mine || v.tv) && o.p === v.turn && v.can.includes(o.j), z = n > 1 ? .9 : 1.08; const px = (o.c + .5 + off + .35) / 15.7 * 100, py = (o.r + .5 + .35) / 15.7 * 100; return `<svg class="tok ${can ? 'can' : ''}" data-id="l${o.p}${o.j}" ${can && mine ? A({ type: 'mv', k: o.j }) : ''} style="--c:${PC[o.p]};width:${z / 15.7 * 100}%;height:${z * 1.3 / 15.7 * 100}%;left:${px - z / 31.4 * 100}%;top:${py - z * .92 / 15.7 * 100}%;z-index:${Math.round(o.r * 10) + gi + (can ? 200 : 0)}"><use href="#tok"/>${v.tv && o.p === v.turn && v.humans[o.p] ? `<text class="tkn" x="50%" y="37%">${o.j + 1}</text>` : ''}</svg>` }).join('');
       const roll = pv && pv.rid !== v.rid || (v.phase === 'rolled');
       const nm = v.turn >= 0 ? esc(v.names[v.turn]) : '';
       boardView(v, ctx, {
@@ -105,6 +113,10 @@
     },
     bot() { return { type: 'roll' } },
     view(st) { return { pos: st.pos, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, ev: st.ev, over: st.phase === 'over', win: st.win } },
+    pad(v, mine) {
+      const x = v.pos[v.me];
+      return { sub: x ? `Khaana ${x} · ${100 - x} baaki` : 'Shuruaat', win: v.over ? v.names[v.win] : '', body: v.ev && v.turn >= 0 ? `<p class="pdl">${v.ev === 'up' ? 'Seedhi mil gayi!' : 'Saanp ne kaat liya!'}</p>` : '', btns: padDice(v, mine, [v.die], v.phase === 'rolled') };
+    },
     render(v, ctx) {
       const pv = ctx.prev, mine = v.turn === v.me;
       if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'climb' : 'hiss'); else if (pv.pos + '' !== v.pos + '') sfx('step', { r: .94 + (v.pos[v.turn] || 0) % 6 * .045 }) }

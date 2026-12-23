@@ -72,6 +72,29 @@ const Carrom = (() => {
     },
     fallback(st) { return { type: 'shot', x: K.X0 + Math.random() * (K.X1 - K.X0), vx: 20 - Math.random() * 40, vy: -150 } },
     view(st) { return { D: st.D, sc: st.sc, got: st.got, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, sid: st.sid, shot: st.phase === 'anim' ? st.shot : null, q: st.q, log: st.log, over: st.phase === 'over', win: st.win } },
+    /* a controller is aiming: draw its striker and line on the TV */
+    onAim(p, m) {
+      const L = S._cm, st = S.st; if (!L || st.phase !== 'aim' || st.turn !== p || !Number.isFinite(m.x)) return;
+      L.x = Math.max(K.X0, Math.min(K.X1, m.x)); L.d = Array.isArray(m.d) && m.d.length === 2 && m.d.every(Number.isFinite) ? m.d : null; draw();
+    },
+    pad(v, mine) {
+      const g = v.got[v.me], on = mine && v.phase === 'aim';
+      return {
+        sub: `<b class="pt">${v.sc[v.me]}</b> points · <i class="cd w"></i>${g.w} <i class="cd b"></i>${g.b}${g.q ? ' <i class="cd q"></i>' : ''}`, win: v.over ? v.names[v.win] : '', title: v.phase === 'anim' ? 'Shot!' : '',
+        body: on ? '<div class="aimp" data-pad="aim"><i class="aar"></i><b class="apw"></b><p>Yahan ungli rakho, <b>peeche kheencho</b> aur chhodo</p></div>' : v.log ? `<p class="pdl">${esc(v.log)}</p>` : '',
+        btns: on ? '<label class="strk"><small>Striker ki jagah</small><input type="range" class="crs" min="24" max="76" step=".25" value="50"></label>' : ''
+      };
+    },
+    padReady(v, mine, root) {
+      const a = $('.aimp', root), sl = $('.crs', root); if (!a || a._b) return; a._b = 1; let from = null, d = null, last = 0, tm = 0;
+      const tell = now => { clearTimeout(tm); const w = 70 - (Date.now() - last); if (!now && w > 0) { tm = setTimeout(() => tell(true), w); return } last = Date.now(); S.net?.send({ t: 'aim', x: +sl.value, d: d && d.map(x => Math.round(x * 10) / 10) }) };
+      const show = () => { const p = d ? aim(d) : null, k = p ? p[2] / K.VM : 0; a.classList.toggle('on', !!p); $('.aar', a).style.cssText = p ? `width:${30 + k * 34}%;transform:rotate(${Math.atan2(p[1], p[0])}rad);background:hsl(${120 - k * 115} 80% 45%)` : ''; $('.apw', a).textContent = p ? Math.round(k * 100) + '%' : '' };
+      a.onpointerdown = e => { from = [e.clientX, e.clientY]; d = null; try { a.setPointerCapture(e.pointerId) } catch (x) { } };
+      a.onpointermove = e => { if (!from) return; const x = (from[0] - e.clientX) / 3.3, y = (from[1] - e.clientY) / 3.3; d = Math.hypot(x, y) > 2 ? [x, y] : null; show(); tell() };
+      a.onpointerup = () => { const s = d && aim(d); from = d = null; show(); clearTimeout(tm); if (s && s[2] > 12) act({ type: 'shot', x: +sl.value, vx: s[0] * s[2], vy: s[1] * s[2] }); else tell(true) };
+      a.onpointercancel = () => { from = d = null; show(); tell(true) };
+      sl.oninput = () => tell();
+    },
     render(v, ctx) {
       const mine = v.turn === v.me && v.phase === 'aim', L = S._cm = S._cm || { x: 50, sid: -1 };
       const root = boardView(v, ctx, {
@@ -82,7 +105,8 @@ const Carrom = (() => {
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'White', 'Black', 'Rani', 'Points'], v.names.map((n, p) => [esc(n), v.got[p].w, v.got[p].b, v.got[p].q, `<b>${v.sc[p]}</b>`])), v.win === v.me || v.pass) : ''
       });
       if (ctx.prev && v.log && v.log !== ctx.prev.log) { if (/^Foul|nahi mila/.test(v.log)) sfx('bad'); else if (/rani jeeti/.test(v.log)) sfx('home') }
-      L.v = v; L.mine = mine; L.k = (4 - side(v.n, v.tv ? 0 : v.pass && v.turn >= 0 ? v.turn : v.me)) % 4; if (v.phase === 'anim' && v.pass && !v.tv) L.k = (4 - side(v.n, v.turn)) % 4;
+      L.v = v; L.mine = mine; L.k = (4 - side(v.n, v.pass && v.turn >= 0 ? v.turn : v.me)) % 4; if (v.phase === 'anim' && v.pass) L.k = (4 - side(v.n, v.turn)) % 4;
+      if (v.tv) { const k = v.turn + '/' + v.sid + v.phase; if (L.gk !== k) { L.gk = k; L.x = 50; L.d = null; L.ghost = v.phase === 'aim' && v.turn >= 0 && v.humans[v.turn] } }
       const sl = $('#crS', root); if (sl) { if (!sl._b) { sl._b = 1; sl.value = L.x; sl.oninput = () => { L.x = +sl.value; draw() } } }
       mount($('.crc', root), L);
       if (v.shot && L.sid !== v.sid) { L.sid = v.sid; L.sim = K.load(v.D, v.shot); L.t0 = performance.now(); L.n = 0; L.sunk = []; L.ls = 0; sfx('strike', { v: Math.min(1, .45 + Math.hypot(v.shot[2], v.shot[3]) / 400) }) }
@@ -150,7 +174,7 @@ const Carrom = (() => {
       draw(); return;
     }
     v.D.forEach(d => { const [x, y] = P(d[1], d[2]); disc(g, d[0], x, y, K.RC) });
-    if (L.mine) {
+    if (L.mine || L.ghost) {
       const D = v.D.map(d => [d[0], ...P(d[1], d[2])]), ok = free(D, L.x, K.BASE, K.RS);
       if (L.d) {
         const [ux, uy, pw] = aim(L.d); let T = 200, hit = null;
