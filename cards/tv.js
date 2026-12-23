@@ -6,10 +6,11 @@ let tvLast = '', tvExitAt = 0;
 
 /* the same code for 12 hours, so phones find the room again after a restart */
 function tvCode() {
+  const given = CBQ.get('code'); if (given && /^[A-Z]{4}$/.test(given)) return given;
   const o = store.get('tvcode', null); if (o && Date.now() - o.t < 432e5) return o.c;
   const c = newCode(); store.set('tvcode', { c, t: Date.now() }); return c;
 }
-const tvLink = () => (location.search.includes('dev') ? location.origin + location.pathname + '?dev=1&room=' : SITE + '?room=') + R.code;
+const tvLink = () => (location.search.includes('dev') ? location.origin + location.pathname + '?dev=1&room=' : SITE + '?room=') + R.code + (CB ? '&cb=1' : '');
 let _qr = {};
 function qrSVG(t) {
   if (_qr.t === t) return _qr.h;
@@ -19,7 +20,7 @@ function qrSVG(t) {
 }
 const tvOpen = () => { if (!inRoom()) createRoom(location.search.includes('dev') ? Dev : Online) };
 function tvBoot() {
-  document.body.classList.add('tv');
+  document.body.classList.add('tv'); if (CB) document.body.classList.add('cb');
   const s = document.createElement('div'); s.id = 'tvSide'; $('#app').appendChild(s);
   addEventListener('keydown', tvKey);
   setInterval(tvFocus, 350);
@@ -28,6 +29,7 @@ function tvBoot() {
 
 /* ---------- lobby ---------- */
 function tvHome() {
+  if (CB && GAMES[CBQ.get('game')]) { tvStart(GAMES[CBQ.get('game')]); return }
   const ok = R.ready, boss1 = R.members[0];
   $('#vHome').innerHTML = `<div class="tvh"><div class="tvj">
       <div class="tvt">Neon Arcade</div>
@@ -40,6 +42,19 @@ function tvHome() {
   tvFocus(); tvSide();
 }
 
+/* CouchBox: the chosen game's start screen, in place of a menu */
+function tvStart(G) {
+  const m = R.members, ok = R.ready;
+  $('#vHome').innerHTML = `<div class="tvs"><div class="tsc">${coverSVG(G.id)}</div><div class="tsr">
+      <h1>${esc(G.name)}</h1><p>${esc(G.tag)}</p>
+      <div class="tvp">${m.map((x, i) => `<span class="${i ? '' : 'cap'}"><i>${faceSVG(x.face ?? faceOf(x.name), PC[i % 6])}</i><b>${esc(x.name)}</b></span>`).join('') || `<em>${ok ? 'Phone jud rahe hain…' : 'Taiyari ho rahi hai…'}</em>`}</div>
+      <button class="btn gold" data-start ${m.length ? '' : 'disabled'}>Shuru karo</button>
+      <div class="tsq">${ok ? qrSVG(tvLink()) : ''}<div><b>Aur log khelenge?</b><span>Kisi bhi phone ke camera se scan karo. CouchBox app se jude phone apne aap aa jaate hain.</span></div></div>
+    </div></div>`;
+  const b = $('[data-start]'); if (b) b.onclick = () => tvPick(G.id, tvStart.cfg);
+  tvFocus(); tvSide();
+}
+
 /* start a game for everyone in the room; cfg comes from the first phone's setup screen */
 function tvPick(id, cfg) {
   const G = GAMES[id]; if (!G || G.solo || !isHost() || !R.ready) return;
@@ -49,13 +64,14 @@ function tvPick(id, cfg) {
   const want = R.members.length > 1 ? R.members.length : P.def;
   const n = cfg && ch.includes(cfg.n) ? cfg.n : ch.find(x => x >= want) || ch[ch.length - 1], opts = {};
   (G.opts || []).forEach(o => { const v = cfg?.opts?.[o.k]; opts[o.k] = o.ch.some(c => c[0] === v) ? v : o.def });
+  if (cfg) tvStart.cfg = { ...cfg, n: undefined }; // the remote's Start keeps the options a phone chose
   cleanupGame(); S.G = G; S.cfg = { n, opts }; startGame();
 }
 
 /* ---------- in game: small join card in the corner ---------- */
 function tvSide() {
   const s = $('#tvSide'); if (!s) return; const on = curView === 'play' && R.ready; s.classList.toggle('on', on);
-  const h = on ? `${qrSVG(tvLink())}<div><small>Judne ke liye</small><b>${esc(R.code)}</b></div>` : '';
+  const h = on ? `${qrSVG(tvLink())}<div><small>Judne ke liye</small><b>${CB ? 'Scan karo' : esc(R.code)}</b></div>` : '';
   if (s._h !== h) { s._h = h; s.innerHTML = h }
 }
 function tvAfter() { $('#vPlay').classList.toggle('tbl', !$('.bg', $('#vPlay'))); tvSide(); tvFocus() }
@@ -83,9 +99,10 @@ function tvKey(e) {
 function tvBack() {
   const o = $$('.ov').pop(); if (o) { $('[data-i="0"]', o)?.click(); return true }
   if (curView === 'play') {
-    modal({ title: 'Game band karein?', html: 'Sab log room mein wapas aa jayenge. Room code wahi rahega.', buttons: [{ label: 'Khelte raho', pri: true }, { label: 'Game band karo', cls: 'red' }] }).then(r => { if (r === 1 && R.game) { endRoomGame(); setView('home', false) } });
+    modal({ title: 'Game band karein?', html: CB ? 'Sabke liye game band ho jayega.' : 'Sab log room mein wapas aa jayenge. Room code wahi rahega.', buttons: [{ label: 'Khelte raho', pri: true }, { label: 'Game band karo', cls: 'red' }] }).then(r => { if (r === 1 && R.game) { endRoomGame(); setView('home', false) } });
     return true;
   }
+  if (CB) { leaveRoom(true); return false }
   if (R.members.length && Date.now() - tvExitAt > 3500) { tvExitAt = Date.now(); toast('Room band karne ke liye Back dobara dabao'); return true }
   leaveRoom(true); return false;
 }

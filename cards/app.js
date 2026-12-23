@@ -27,14 +27,14 @@ function setView(v, push = true) {
   curView = v; setScene(v === 'play' ? S.G?.id : '');
   if (push) history.pushState({ v }, '');
   const tab = TABS.includes(v);
-  $('#nav').classList.toggle('hide', !tab);
+  $('#nav').classList.toggle('hide', !tab || CB);
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === v));
-  $('#tbBack').innerHTML = ICO.back; $('#tbBack').style.display = tab ? 'none' : '';
+  $('#tbBack').innerHTML = ICO.back; $('#tbBack').style.display = tab && !(CB && cbApp()) ? 'none' : '';
   $('#tbTitle').classList.toggle('c', !tab); $('#tbRules').classList.toggle('me', tab);
   const rules = (v === 'play' || v === 'setup') && S.G?.rules;
-  $('#tbRules').innerHTML = tab ? faceSVG(myFace(), '#ffc83d') : rules ? ICO.help : '';
-  $('#tbRules').style.visibility = tab || rules ? 'visible' : 'hidden';
-  const T = { home: 'Neon Arcade', room: 'Room', settings: 'Settings' };
+  $('#tbRules').innerHTML = tab && !CB ? faceSVG(myFace(), '#ffc83d') : rules ? ICO.help : '';
+  $('#tbRules').style.visibility = (tab && !CB) || rules ? 'visible' : 'hidden';
+  const T = { home: CB ? 'CouchBox' : 'Neon Arcade', room: 'Room', settings: 'Settings' };
   $('#tbTitle').textContent = T[v] || S.G?.name || 'Neon Arcade';
   if (v === 'home') renderHome(); if (v === 'room') renderRoom(); if (v === 'settings') renderSettings();
   pill();
@@ -46,13 +46,14 @@ const ICO = {
   user: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.9-4.3 4.2-6.6 8.2-6.6s7.3 2.3 8.2 6.6z"/></svg>',
   help: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9.2 9.2a2.8 2.8 0 0 1 5.5.8c0 1.9-2.7 2.4-2.7 4"/><circle cx="12" cy="18" r=".9" fill="currentColor"/></svg>'
 };
-function refreshTab() { if (curView === 'home') renderHome(); else if (curView === 'room') renderRoom(); pill() }
+function refreshTab() { if (CB && !TV && curView === 'setup') { if (boss()) S.redraw?.(); else setView('home', false) } else if (curView === 'home') renderHome(); else if (curView === 'room') renderRoom(); pill() }
 
 /* ---------- home ---------- */
 function plText(G) { const P = G.players; return G.solo ? '1 player' : (P.min === P.max ? P.min : P.min + '–' + P.max) + (P.max === 1 ? ' player' : ' players') }
 function gameName(g) { return g ? GAMES[g.id]?.name || '' : '' }
 function renderHome() {
   if (TV) { tvHome(); return }
+  if (CB) { cbHome(); return }
   let top;
   if (inRoom()) {
     const names = R.members;
@@ -77,6 +78,20 @@ function pickGame(id) {
   if (boss() && R.game) { toast('Pehle chal raha game band karo (Back)'); return }
   openSetup(GAMES[id]);
 }
+
+/* ---------- CouchBox mode on a phone: straight to the game the TV is showing ---------- */
+function cbHome() {
+  const G = GAMES[R.sel];
+  if (R.ready && G && boss() && !R.game) { openSetup(G); return }
+  const who = R.members[0]?.name;
+  $('#vHome').innerHTML = `<div class="wrap" style="max-width:520px"><div class="card cbw">${G ? `<div class="sucv">${coverSVG(G.id)}</div><h2>${esc(G.name)}</h2>` : '<h2>TV se jud rahe hain…</h2>'}
+    <p>${!R.ready ? 'Ek second' : R.game ? S.view ? 'Game chal raha hai' : 'Game chal raha hai. Agle game mein aap bhi khelenge.' : `${esc(who || 'Pehla player')} game shuru karega`}</p>
+    ${R.ready ? `<div class="avs">${R.members.map((n, i) => `<span class="av">${faceSVG(n.face ?? faceOf(n.name), PC[i % 6])}</span>`).join('')}</div>` : ''}${R.game && S.view ? '<button class="btn gold block" id="cbBack" style="margin-top:16px">Game par wapas jao</button>' : ''}</div></div>`;
+  if ($('#cbBack')) $('#cbBack').onclick = () => setView('play');
+}
+const cbRoom = CBQ.get('room');
+function cbRetry() { clearTimeout(cbRetry.t); cbRetry.t = setTimeout(() => { if (!inRoom() && cbRoom) joinRoom(location.search.includes('dev') ? Dev : Online, cbRoom) }, 2500) }
+function cbExit() { const a = cbApp(); if (a) a.home(!!boss()) }
 
 /* ---------- setup ---------- */
 function openSetup(G) {
@@ -106,7 +121,7 @@ function openSetup(G) {
     if ($('#suPass')) $('#suPass').onclick = () => { store.set('opt_' + G.id, cfg); startGame(true) };
     if ($('#suRoom')) $('#suRoom').onclick = () => setView('room');
   };
-  draw(); setView('setup');
+  S.redraw = draw; draw(); setView('setup');
 }
 
 /* ---------- card game start (local, or for the whole room) ---------- */
@@ -140,7 +155,7 @@ async function startGame(pass) {
 /* ---------- room: host ---------- */
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; let c = ''; for (let i = 0; i < 4; i++) c += A[rnd(A.length)]; return c }
 function roomBroadcast() {
-  R.members.forEach((m, i) => { if (m.cid) R.net.send(m.cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name, face: x.face })), youIdx: i, game: R.game, tv: R.tv ? 1 : 0 }) });
+  R.members.forEach((m, i) => { if (m.cid) R.net.send(m.cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name, face: x.face })), youIdx: i, game: R.game, tv: R.tv ? 1 : 0, sel: TV ? CBQ.get('game') : null }) });
   refreshTab();
 }
 async function createRoom(T) {
@@ -160,7 +175,7 @@ async function createRoom(T) {
         R.members.push({ name: nm, cid, face: Number.isInteger(m.face) ? m.face : undefined }); 
         const old = S.st && S.mode === 'host' ? S.st.names.findIndex((x, i) => (i || R.tv) && x === nm && R.gone?.[i] === nm && !S.st.humans[i]) : -1;
         if (old >= 0) { S.cids[cid] = old; S.st.humans[old] = true; delete R.gone[old] }
-        roomBroadcast(); toast(nm + (old >= 0 ? ' wapas aa gaya' : ' room mein aaya')); sfx('join');
+        roomBroadcast(); if (!CB || R.game) toast(nm + (old >= 0 ? ' wapas aa gaya' : ' room mein aaya')); sfx('join');
         if (old >= 0) resync(cid); else if (R.game?.kind === 'card') R.net.send(cid, { t: 'start', game: R.game.id, seat: -1 });
       } else if (R.tv && (m.t === 'pick' || m.t === 'end')) {
         if (R.members[0]?.cid !== cid) return;
@@ -185,7 +200,7 @@ async function createRoom(T) {
 /* a guest reconnected: send room, game and the latest table again */
 function resync(cid) {
   const i = R.members.findIndex(x => x.cid === cid); if (i < 0) return;
-  R.net.send(cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name, face: x.face })), youIdx: i, game: R.game, tv: R.tv ? 1 : 0 });
+  R.net.send(cid, { t: 'room', code: R.code, members: R.members.map(x => ({ name: x.name, face: x.face })), youIdx: i, game: R.game, tv: R.tv ? 1 : 0, sel: TV ? CBQ.get('game') : null });
   if (!R.game) { R.net.send(cid, { t: 'lobby', q: 1 }); return }
   const seat = S.cids[cid]; if (seat == null) return;
   R.net.send(cid, { t: 'start', game: R.game.id, seat, again: 1 });
@@ -203,15 +218,15 @@ async function joinRoom(T, target) {
   const name = await askName();
   leaveRoom(true);
   Object.assign(R, { role: 'guest', T, code: T === Lan ? null : target.toUpperCase(), ready: false, members: [], game: null });
-  refreshTab(); toast('Connecting…');
+  refreshTab(); if (!CB) toast('Connecting…');
   try { LanPlugin()?.stopDiscovery() } catch (e) { }
   const net = await T.join(target, {
     onOpen() { R.net?.send({ t: 'hello', name, face: myFace() }) },
     onMsg(m) {
       if (m.t === 'room') {
         const first = !R.ready; R.ready = true;
-        R.members = m.members; R.myIdx = m.youIdx; R.code = m.code; R.game = m.game; R.tv = !!m.tv;
-        if (first) { toast('Room ' + m.code + ' join ho gaya'); sfx('join'); if (!R.game && curView !== 'home') setView('home') }
+        R.members = m.members; R.myIdx = m.youIdx; R.code = m.code; R.game = m.game; R.tv = !!m.tv; R.sel = m.sel;
+        if (first) { if (!CB) toast('Room ' + m.code + ' join ho gaya'); sfx('join'); if (!R.game && curView !== 'home') setView('home') }
         if (m.tv && !m.game && S.mode === 'guest') { cleanupGame(); setView('home', false) } // the TV restarted
         refreshTab();
       } else if (m.t === 'start') {
@@ -224,12 +239,12 @@ async function joinRoom(T, target) {
         if (S.mode !== 'guest') return;
         if (curView === 'play') showView(m.v); else { S.prev = S.view; S.view = m.v }
       }
-      else if (m.t === 'lobby') { if (m.q && S.mode !== 'guest') return; cleanupGame(); R.game = null; setView('home'); toast('Game khatam — room mein wapas') }
+      else if (m.t === 'lobby') { if (m.q && S.mode !== 'guest') return; cleanupGame(); R.game = null; setView('home'); if (!CB) toast('Game khatam — room mein wapas') }
       else if (m.t === 'err') { toast(m.m); padFree() }
       else if (m.t === 'full') { toast('Room full hai'); leaveRoom(true); refreshTab() }
     },
-    onClose() { if (R.role === 'guest') { toast('Room band ho gaya'); leaveRoom(true); setView('home') } },
-    onError(e) { toast(String(e)); if (R.role === 'guest' && !R.ready) { leaveRoom(true); refreshTab() } }
+    onClose() { if (R.role === 'guest') { if (!CB) toast('Room band ho gaya'); leaveRoom(true); setView('home'); if (CB) cbRetry() } },
+    onError(e) { toast(String(e)); if (R.role === 'guest' && !R.ready) { leaveRoom(true); refreshTab(); if (CB) cbRetry() } }
   });
   if (!net) { leaveRoom(true); refreshTab(); return }
   if (R.role === 'guest') R.net = net; else net.close();
@@ -348,6 +363,7 @@ let backBusy = false;
 async function goBack() {
   if (TV) { history.pushState({ v: 'tv' }, ''); tvBack(); return }
   if (backBusy) return;
+  if (CB && !(curView === 'play' && R.game)) { history.pushState({ v: curView }, ''); cbExit(); return }
   if (TABS.includes(curView)) {
     if (curView !== 'home') setView('home', false);
     history.pushState({ v: 'home' }, '');
@@ -357,7 +373,7 @@ async function goBack() {
     history.pushState({ v: curView }, '');
     if (boss()) {
       backBusy = true;
-      const r = await modal({ title: 'Game band karein?', html: 'Sab log room mein wapas aa jayenge. Room code wahi rahega.', buttons: [{ label: 'Cancel' }, { label: 'End game', cls: 'red' }] });
+      const r = await modal({ title: 'Game band karein?', html: CB ? 'Sabke liye game band ho jayega.' : 'Sab log room mein wapas aa jayenge. Room code wahi rahega.', buttons: [{ label: 'Cancel' }, { label: 'End game', cls: 'red' }] });
       backBusy = false;
       if (r === 1) { if (isHost()) endRoomGame(); else R.net?.send({ t: 'end' }); setView('home', false) }
     } else setView('home', false);
@@ -404,6 +420,6 @@ addEventListener('DOMContentLoaded', () => {
   if (q.get('game') && GAMES[q.get('game')]) openSetup(GAMES[q.get('game')]);
   if (q.get('join')) setView('room', false);
   const rc = (q.get('room') || '').toUpperCase();
-  if (/^[A-Z]{4}$/.test(rc)) { history.replaceState(history.state, '', location.pathname + (q.has('dev') ? '?dev=1' : '')); setView('room', false); joinRoom(q.has('dev') ? Dev : Online, rc) }
+  if (/^[A-Z]{4}$/.test(rc)) { history.replaceState(history.state, '', location.pathname + (q.has('dev') ? '?dev=1' : '')); setView(CB ? 'home' : 'room', false); joinRoom(q.has('dev') ? Dev : Online, rc) }
   if (Lan.avail() && window.checkAppUpdate) setTimeout(async () => { const m = await window.checkAppUpdate(false); if (/available/i.test(m || '')) { updMsg = m; { const nb = $('#navBadge'); nb.style.display = ''; nb.style.background = '#f5b301' } } }, 3000);
 });

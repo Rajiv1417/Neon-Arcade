@@ -324,3 +324,4 @@ table.sc td:first-child,table.sc th:first-child{text-align:left}
 .scene.dk .pad .mut{color:var(--mut)}
 .nsw .bdy>.nsb:nth-child(n+2){pointer-events:none}
 body:has(.pad) #toast{bottom:auto;top:66px}
+.cbw{text-align:center;padding:16px 16px 22px}.cbw h2{font:800 28px/1.1 var(--disp);color:var(--navy);margin:16px 0 4px}.cbw p{margin:0 0 14px;color:var(--mut);font-size:16px}.cbw .avs{justify-content:center}

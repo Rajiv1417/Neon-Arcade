@@ -15,6 +15,11 @@ const A = o => `data-a='${JSON.stringify(o)}'`;
 /* TV mode (?tv): this screen hosts the room and shows the table; phones are the players */
 const TV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('tv');
 const TV_SEAT = -9;
+/* CouchBox mode (?cb=1): these games opened from the CouchBox apps, or by a guest from its QR. No menus of our own:
+   the TV gives the room code and the game, the phones follow. CouchBoxApp is the bridge both apps add to the page. */
+const CBQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new Map();
+const CB = CBQ.has('cb');
+const cbApp = () => window.CouchBoxApp || null;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('ncr_' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem('ncr_' + k, JSON.stringify(v)) } catch (e) { } }
@@ -127,11 +132,12 @@ async function askName(force) {
   if (TV) return 'TV';
   let n = store.get('name', '');
   if (n && !force) return n;
+  if (!n && CB) n = (CBQ.get('name') || '').slice(0, 12);
   return new Promise(res => {
     const ov = document.createElement('div'); ov.className = 'ov';
     ov.innerHTML = `<div class="mdl"><h3>Aapka naam</h3><p class="mut" style="font-size:13px">Dusre players ko yahi naam dikhega.</p><input id="nmIn" maxlength="12" style="width:100%" value="${esc(n)}" placeholder="e.g. Rajeev"><p class="mut" style="font-size:13px;margin:14px 0 8px">Apna chehra chuno</p><div class="fpick">${FACES.map((_, i) => `<button data-fc="${i}" class="${i === myFace() ? 'on' : ''}" aria-label="Chehra ${i + 1}">${faceSVG(i, PC[i % 6])}</button>`).join('')}</div><div class="bt"><button class="btn pri" id="nmOk">Save</button></div></div>`;
     document.body.appendChild(ov);
-    var ok = () => { const v = $('#nmIn').value.trim().slice(0, 12) || 'Player'; store.set('name', v); if (fc != null) store.set('face', fc); ov.remove(); res(v) };
+    var ok = () => { const v = $('#nmIn').value.trim().slice(0, 12) || 'Player'; store.set('name', v); try { cbApp()?.setName(v) } catch (e) { } if (fc != null) store.set('face', fc); ov.remove(); res(v) };
     let fc = store.get('face', null); $$('[data-fc]', ov).forEach(b => b.onclick = () => { fc = +b.dataset.fc; $$('[data-fc]', ov).forEach(x => x.classList.toggle('on', x === b)) });
     $('#nmOk').onclick = ok; $('#nmIn').onkeydown = e => { if (e.key === 'Enter') ok() }; $('#nmIn').focus();
   });

@@ -51,3 +51,11 @@ body.tv{--u:calc(100vh/540)}
 /* cheaper to draw on slow TV chips */
 .tv .tok,.tv .dice,.tv .cpc{filter:none}.tv .pl.turn .pav{animation:none}
 .tv .bg .bmid{contain:layout paint}
+/* CouchBox start screen: same page colours and cards as the CouchBox home */
+.cb #tvSide b{font-size:calc(var(--u)*17);letter-spacing:0}
+.tvs{height:100%;display:flex;align-items:center;gap:calc(var(--u)*40);padding:calc(var(--u)*30) calc(var(--u)*46)}
+.tsc{flex:0 0 46%;border-radius:calc(var(--u)*20);overflow:hidden;box-shadow:0 calc(var(--u)*7) calc(var(--u)*20) #1b1f6338}.tsc svg{display:block;width:100%;height:auto}
+.tsr{flex:1;min-width:0}.tsr h1{font:800 calc(var(--u)*46)/1.05 var(--disp);color:var(--navy);margin:0}.tsr>p{font-size:calc(var(--u)*18);color:var(--mut);margin:calc(var(--u)*4) 0 calc(var(--u)*12)}
+.tsr .btn{font:800 calc(var(--u)*23)/1 var(--disp);padding:calc(var(--u)*15) calc(var(--u)*40);border-radius:calc(var(--u)*16);margin:calc(var(--u)*14) 0 calc(var(--u)*24);display:inline-flex}.tsr .btn:disabled{opacity:.45}
+.tsq{display:flex;align-items:center;gap:calc(var(--u)*16);background:#fff;border-radius:calc(var(--u)*18);padding:calc(var(--u)*10);max-width:calc(var(--u)*420)}.tsq .qr{flex:0 0 auto;width:calc(var(--u)*112);height:calc(var(--u)*112)}
+.tsq b{display:block;font:800 calc(var(--u)*18)/1.2 var(--disp);color:var(--navy)}.tsq span{font-size:calc(var(--u)*13.5);color:var(--mut);line-height:1.35;display:block}
