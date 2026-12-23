@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Builds cards/snd/*.mp3 from CC0 recordings plus a few generated tones.
-usage: python3 make.py <open-game-sfx-index checkout> <@fastmotion/sfx package dir> <output dir>
+usage: python3 make.py <open-game-sfx-index checkout> <@fastmotion/sfx package dir> <output dir> <dice-roll-201898.mp3>
 Sources (all CC0 1.0): see cards/snd/CREDITS.md"""
 import subprocess, sys, os, glob, json
 import numpy as np
 from scipy.signal import butter, sosfilt
 SR = 44100
-K, F, OUT = sys.argv[1] + '/audio/', sys.argv[2] + '/sounds/', sys.argv[3]
+K, F, OUT, DICE = sys.argv[1] + '/audio/', sys.argv[2] + '/sounds/', sys.argv[3], sys.argv[4]
 rng = np.random.default_rng(11)
 used = set(); cache = {}
 
@@ -58,11 +58,9 @@ click = lambda i, r=1.: rec(f'{C}chips-collide-{i % 4 + 1}', r=r, hp=250)
 die = lambda i, r=1.: rec(f'{C}die-throw-{i % 4 + 1}', r=r, hp=140)
 
 S = {}   # name: (loudness dB of the loudest 50 ms, [variants])
-def dice(i):                                             # shaken in the hand, thrown, bounces on wood, settles
-    sh = [(.40, .72), (.60, .92), (1.02, 1.34)][i]
-    return mix((0, .8, rec(f'{C}dice-shake-{i + 1}', *sh)), (.30, 1, rec(f'{C}dice-throw-{i + 1}', hp=150)), (.30, .55, wm(i)),
-               (.39, .9, die(i, 1.05)), (.47, .5, click(i, .62)), (.52, .55, wl(i + 1, 1.15)), (.585, .35, click(i + 1, .7)), (.63, .3, wl(i + 2, 1.3)))
-S['dice'] = -9, [dice(i) for i in range(3)]
+def dice(a, b):                                          # one throw out of the owner's dice recording
+    x = load(DICE)[int(a * SR):int(b * SR)].copy(); x = x[max(0, np.argmax(np.abs(x) > .06) - 130):]; x[-900:] *= np.linspace(1, 0, 900); return x
+S['dice'] = -9, [dice(*t) for t in ((1.55, 2.16), (4.45, 5.1), (5.55, 6.16), (6.85, 7.56), (10.69, 11.3))]
 S['step'] = -9.5, [mix((0, 1, wl(i, 1.1)), (0, .8, wood(540 + 22 * i)), (0, .25, click(i, .6))) for i in range(4)]
 S['open'] = -9, [mix((0, .5, rec('swipes/swipe-fast-firm')), (.13, 1, wm(0, 1.2)), (.13, .6, wood(560)), (.15, .5, bell(1046, .12)), (.24, .5, bell(1568, .14)))]
 S['six'] = -11, [mix((0, .8, bell(1318, .14)), (.09, .9, bell(1760, .18)), (.05, .6, rec('shimmers/shimmer-medium-sparkle', 0, .5)))]

@@ -1,6 +1,6 @@
 /* Neon Arcade — sound player. Files: cards/snd/<name><variant>.mp3 (made by tools/sounds/make.py, credits in cards/snd/CREDITS.md) */
 'use strict';
-const SND = { dice: 3, step: 4, open: 1, six: 1, hiss: 1, climb: 1, cut: 2, home: 1, place: 3, take: 2, check: 1, strike: 3, hit: 4, wall: 3, pocket: 2, card: 4, deal: 1, flip: 2, sweep: 2, ting: 1, chip: 2, cash: 1, pay: 1, build: 1, jail: 1, kismat: 1, pencil: 2, box: 1, call: 1, line: 1, right: 1, pop: 2, bad: 1, turn: 1, join: 1, tap: 1, win: 1, lose: 1 };
+const SND = { dice: 5, step: 4, open: 1, six: 1, hiss: 1, climb: 1, cut: 2, home: 1, place: 3, take: 2, check: 1, strike: 3, hit: 4, wall: 3, pocket: 2, card: 4, deal: 1, flip: 2, sweep: 2, ting: 1, chip: 2, cash: 1, pay: 1, build: 1, jail: 1, kismat: 1, pencil: 2, box: 1, call: 1, line: 1, right: 1, pop: 2, bad: 1, turn: 1, join: 1, tap: 1, win: 1, lose: 1 };
 let AC = null, _bus = null; const _sb = {}, _sl = {}, _sv = ((typeof document !== 'undefined' && document.currentScript?.src) || '').split('?')[1] || '';
 function audioUp() {
   if (!AC) {
