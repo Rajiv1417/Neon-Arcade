@@ -12,6 +12,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rnd = n => Math.floor(Math.random() * n);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const A = o => `data-a='${JSON.stringify(o)}'`;
+/* TV mode (?tv): this screen hosts the room and shows the table; phones are the players */
+const TV = typeof location !== 'undefined' && new URLSearchParams(location.search).has('tv');
+const TV_SEAT = -9;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('ncr_' + k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem('ncr_' + k, JSON.stringify(v)) } catch (e) { } }
@@ -99,6 +102,7 @@ function modal({ title, html, buttons = [{ label: 'OK', pri: true }], close = tr
   });
 }
 async function askName(force) {
+  if (TV) return 'TV';
   let n = store.get('name', '');
   if (n && !force) return n;
   return new Promise(res => {
@@ -217,7 +221,7 @@ function broadcast() {
   if (S.mode === 'pass') S.me = G.actors(st)[0] ?? 0;
   if (S.mode !== 'guest') showView(decorate(G.view(st, S.me), S.me));
 }
-function decorate(v, seat) { v.me = seat; v.names = S.st.names; v.n = S.st.n; v.humans = S.st.humans; v.faces = S.st.faces; if (S.mode === 'pass') v.pass = true; return v }
+function decorate(v, seat) { v.me = seat; v.names = S.st.names; v.n = S.st.n; v.humans = S.st.humans; v.faces = S.st.faces; if (S.mode === 'pass') v.pass = true; if (typeof R !== 'undefined' && R.tv) v.tvr = true; if (seat === TV_SEAT) v.tv = v.pass = true; return v }
 function hostAct(seat, a) {
   const G = S.G, st = S.st;
   if (!G.actors(st).includes(seat) && !(G.anytime && G.anytime(st, seat, a))) return 'Abhi aapki baari nahi hai';
@@ -234,6 +238,7 @@ function showView(v) {
   S.prev = S.view; S.view = v = JSON.parse(JSON.stringify(v)); // a copy: the host engine changes its arrays in place, and prev must keep the old values
   const el = $('#vPlay');
   flipRender(el, () => S.G.render(v, { el, prev: S.prev }));
+  if (TV) tvAfter();
 }
 
 /* redraw after a local tap: nothing new happened, so prev = current (no repeated sounds) */
@@ -246,6 +251,7 @@ function turnSfx(v, prev) {
 }
 /* ---------- table layout helpers ---------- */
 function seatXY(p, v) {
+  if (v.tv) { const ang = 90 + (v.n === 2 ? 90 : 0) - p * 360 / v.n, rad = ang * Math.PI / 180; return { x: 50 + 39 * Math.cos(rad), y: 43 - 30 * Math.sin(rad), ang } }
   const n = v.n, dp = (p - v.me + n) % n;
   if (dp === 0) return { x: 50, y: 100, ang: 270 };
   const ang = n === 2 ? 90 : 180 - (dp - 1) * 180 / (n - 2);
@@ -256,7 +262,8 @@ function initials(n) { const m = /^Player (\d)$/.exec(n || ''); if (m) return 'P
 /* o: {seats:[{badge,turn,out,count,dealer,team}], center, info, info2, msg, hand, bar, overlay} */
 function tableHTML(v, o) {
   const fw = Math.min(innerWidth, 980);
-  const tcw = Math.round(Math.max(42, Math.min(68, fw / 7)));
+  const tcw = v.tv ? Math.round(innerHeight * .145) : Math.round(Math.max(42, Math.min(68, fw / 7)));
+  if (v.tv) o = { ...o, hand: null, bar: '', info2: '' }; // the TV never shows anyone's cards or buttons
   let seats = '';
   for (let p = 0; p < v.n; p++) {
     if (p === v.me) continue;
@@ -325,7 +332,7 @@ function boardView(v, ctx, o) {
   const put = (sel, html) => { if (root._c[sel] !== html) { root._c[sel] = html; $(sel, root).innerHTML = html } };
   $('.strip', root).dataset.n = top.length;
   put('.strip', strip); put('.mine', mine); put('.bmsg', o.msg || ''); put('.bar', o.bar || '');
-  const mid = $('.bmid', root), size = Math.floor(Math.min(mid.clientWidth - 12, mid.clientHeight - 8, 640));
+  const mid = $('.bmid', root), size = Math.floor(Math.min(mid.clientWidth - 12, mid.clientHeight - 8, TV ? 2000 : 640));
   const w = $('.bwrap', root); w.style.width = w.style.height = size + 'px'; w.style.setProperty('--bs', size + 'px');
   const stat = typeof o.static === 'function' ? null : o.static;
   if (root._sk !== o.key + size) { root._sk = o.key + size; $('.bst', root).innerHTML = stat ?? o.static(size) }
@@ -336,7 +343,7 @@ function boardView(v, ctx, o) {
 function winOverlay(v, ctx, title, body, iWon) {
   if (!ctx.prev?.over) sfx(iWon ? 'win' : 'lose');
   const conf = iWon ? `<div class="conf">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${PC[i % 6]};animation-delay:${(i % 9) * .13}s"></i>`).join('')}</div>` : '';
-  return `${conf}<div class="mdl win"><h3>${title}</h3><div class="rules">${body || ''}</div><div class="bt">${v.me === 0 || v.pass ? `<button class="btn pri block" ${A({ type: 'rematch' })}>Play again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
+  return `${conf}<div class="mdl win"><h3>${title}</h3><div class="rules">${body || ''}</div><div class="bt">${v.me === 0 || v.pass || v.tvr ? `<button class="btn pri block" ${A({ type: 'rematch' })}>Play again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
 }
 /* coins fly from a seat to a spot */
 function flyCoins(from, to, k = 4) {
@@ -395,7 +402,7 @@ const Dev = {
     const bc = new BroadcastChannel('ncr-' + code), me = 'g' + Math.random().toString(36).slice(2, 8);
     bc.onmessage = e => { const { to, m } = e.data; if (to !== me) return; if (m.t === '_ok') h.onOpen(); else h.onMsg(m) };
     bc.postMessage({ from: me, to: 'host', m: { t: '_open' } });
-    addEventListener('beforeunload', () => bc.postMessage({ from: me, to: 'host', m: { t: '_close' } }));
+    addEventListener('beforeunload', () => { try { bc.postMessage({ from: me, to: 'host', m: { t: '_close' } }) } catch (e) { } });
     return { send: m => bc.postMessage({ from: me, to: 'host', m }), close: () => { bc.postMessage({ from: me, to: 'host', m: { t: '_close' } }); bc.close() } };
   }
 };

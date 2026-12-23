@@ -17,6 +17,7 @@ function _load(f) {
 }
 /* o: {v: volume 0..1, r: pitch, d: delay seconds} */
 function sfx(k, o = {}) {
+  if (typeof R !== 'undefined' && R.tv && R.role === 'guest') { if (k === 'turn') navigator.vibrate?.(70); if (!['turn', 'tap', 'join'].includes(k)) return } // the TV makes the game sounds
   if (!store.get('snd', true) || !SND[k] || document.hidden) return;
   try {
     if (!audioUp()) return;

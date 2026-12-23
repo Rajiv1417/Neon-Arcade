@@ -82,7 +82,7 @@ const Carrom = (() => {
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'White', 'Black', 'Rani', 'Points'], v.names.map((n, p) => [esc(n), v.got[p].w, v.got[p].b, v.got[p].q, `<b>${v.sc[p]}</b>`])), v.win === v.me || v.pass) : ''
       });
       if (ctx.prev && v.log && v.log !== ctx.prev.log) { if (/^Foul|nahi mila/.test(v.log)) sfx('bad'); else if (/rani jeeti/.test(v.log)) sfx('home') }
-      L.v = v; L.mine = mine; L.k = (4 - side(v.n, v.pass && v.turn >= 0 ? v.turn : v.me)) % 4; if (v.phase === 'anim' && v.pass) L.k = (4 - side(v.n, v.turn)) % 4;
+      L.v = v; L.mine = mine; L.k = (4 - side(v.n, v.tv ? 0 : v.pass && v.turn >= 0 ? v.turn : v.me)) % 4; if (v.phase === 'anim' && v.pass && !v.tv) L.k = (4 - side(v.n, v.turn)) % 4;
       const sl = $('#crS', root); if (sl) { if (!sl._b) { sl._b = 1; sl.value = L.x; sl.oninput = () => { L.x = +sl.value; draw() } } }
       mount($('.crc', root), L);
       if (v.shot && L.sid !== v.sid) { L.sid = v.sid; L.sim = K.load(v.D, v.shot); L.t0 = performance.now(); L.n = 0; L.sunk = []; L.ls = 0; sfx('strike', { v: Math.min(1, .45 + Math.hypot(v.shot[2], v.shot[3]) / 400) }) }

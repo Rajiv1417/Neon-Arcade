@@ -56,7 +56,7 @@
       },
       view(st, p) {
         return {
-          phase: st.phase, hand: sortHand(st.hands[p]), legal: st.phase === 'play' && st.turn === p ? legal(st, p).map(c => c.id) : null,
+          phase: st.phase, hand: sortHand(st.hands[p] || []), legal: st.phase === 'play' && st.turn === p ? legal(st, p).map(c => c.id) : null,
           counts: st.hands.map(h => h.length), bids: st.bids, won: st.won, turn: st.phase === 'trickEnd' ? -1 : st.turn, dealer: st.dealer, trick: st.trick,
           win: st.phase === 'trickEnd' ? trickWinner(st.trick, st.trump).c.id : null, trump: st.trump, scores: st.scores, round: st.round, rounds: st.plan.length,
           cards: st.plan[st.round - 1], bidOps: st.phase === 'bid' && st.turn === p ? bidOptions(st, p) : null, hist: st.hist, waiting: st.waiting, over: st.phase === 'over', log: st.log
@@ -80,8 +80,8 @@
           const body = scoreTable(['Player', 'Bid', 'Won', 'Round', 'Total'], rows);
           if (v.over) {
             const best = Math.max(...v.scores), w = v.names.filter((_, p) => v.scores[p] === best);
-            overlay = `<div class="mdl"><h3>${esc(w.join(' & '))} jeeta!</h3><div class="rules">${body}</div><div class="bt">${v.me === 0 ? `<button class="btn pri" ${A({ type: 'rematch' })}>Play Again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
-            if (!ctx.prev?.over) sfx(v.scores[v.me] === best ? 'win' : 'lose');
+            overlay = `<div class="mdl"><h3>${esc(w.join(' & '))} jeeta!</h3><div class="rules">${body}</div><div class="bt">${v.me === 0 || v.pass || v.tvr ? `<button class="btn pri" ${A({ type: 'rematch' })}>Play Again</button>` : '<span class="mut">Host naya game shuru karega</span>'}</div></div>`;
+            if (!ctx.prev?.over) sfx(v.scores[v.me] === best || v.tv ? 'win' : 'lose');
           } else overlay = readyOverlay(v, `ROUND ${v.round} RESULT`, body);
         }
         ctx.el.innerHTML = tableHTML(v, { seats, center: trickHTML(v.trick, v, { win: v.win }), info, info2, msg, hand: handHTML(v.hand, { ok: v.legal ? new Set(v.legal) : null, dim: !!v.legal }), bar, overlay });

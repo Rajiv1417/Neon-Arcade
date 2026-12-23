@@ -80,9 +80,9 @@
       const showOf = q => q === p ? st.seen[p] || end : end && (st.showAll || st.shown.includes(q));
       return {
         phase: st.phase, turn: st.phase === 'bet' ? st.turn : st.phase === 'side' ? st.sideTo : -1, hands: st.hands.map((h, q) => showOf(q) ? h : null),
-        mine: st.seen[p] || end ? st.hands[p] : null, seen: st.seen, packed: st.packed, chips: st.chips, pot: st.pot, stake: st.stake, boot: st.boot, last: st.last, dealer: st.dealer,
+        mine: st.hands[p] && (st.seen[p] || end) ? st.hands[p] : null, seen: st.seen, packed: st.packed, chips: st.chips, pot: st.pot, stake: st.stake, boot: st.boot, last: st.last, dealer: st.dealer,
         canShow: act.length === 2, canSide: act.length >= 3 && st.seen[p] && prev >= 0 && st.seen[prev], sideReq: st.phase === 'side' && st.sideTo === p ? st.sideFrom : -1,
-        res: st.res, waiting: st.waiting, log: st.log, cat: st.seen[p] || end ? CAT[tpValue(st.hands[p])[0]] : ''
+        res: st.res, waiting: st.waiting, log: st.log, cat: st.hands[p] && (st.seen[p] || end) ? CAT[tpValue(st.hands[p])[0]] : ''
       };
     },
     render(v, ctx) {
@@ -91,11 +91,11 @@
       let center = '';
       for (let p = 0; p < v.n; p++) {
         if (p === v.me) continue;
-        const xy = seatXY(p, v), x = xy.x, y = xy.y + (innerWidth < 560 ? 15 : 12);
+        const xy = seatXY(p, v), x = xy.x, y = xy.y + (v.tv ? 16.5 : innerWidth < 560 ? 15 : 12);
         const shown = !!v.hands[p], sc = shown ? .62 : .5;
         center += `<div style="position:absolute;left:${x}%;transform:translateX(-50%);top:calc(${y}% - var(--tcw)*.35);display:flex">${[0, 1, 2].map(i => `<div style="margin-left:${i ? `calc(var(--tcw)*-${shown ? .3 : .38})` : 0}">${cardHTML(v.hands[p]?.[i], { back: !shown, noid: true, style: `--cw:calc(var(--tcw)*${sc})`, cls: v.packed[p] ? 'dim' : '' })}</div>`).join('')}</div>`;
       }
-      center += `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center"><div style="font-size:11px;font-weight:800;color:#ffffffaa;letter-spacing:.1em">POT</div><div class="potc">${chipStack(v.pot, v.boot)}</div><div class="coin" style="font-size:25px;line-height:1.1">${v.pot}</div><div style="font-size:11px;color:#ffffffaa">Stake ${v.stake}</div></div>`;
+      center += `<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)${v.tv ? ` scale(${innerHeight / 400})` : ''};text-align:center"><div style="font-size:11px;font-weight:800;color:#ffffffaa;letter-spacing:.1em">POT</div><div class="potc">${chipStack(v.pot, v.boot)}</div><div class="coin" style="font-size:25px;line-height:1.1">${v.pot}</div><div style="font-size:11px;color:#ffffffaa">Stake ${v.stake}</div></div>`;
       const mine = v.mine ? sortHand(v.mine) : [{ id: 'x1' }, { id: 'x2' }, { id: 'x3' }];
       const hand = `<div class="hand" style="--hcw:${Math.min(84, Math.round(innerWidth / 5))}px;gap:6px">${mine.map(c => cardHTML(v.mine ? c : null, { back: !v.mine, noid: true, cls: (v.packed[v.me] ? 'dim' : '') + (v.mine && ctx.prev && !ctx.prev.mine ? ' flip' : '') })).join('')}</div>`;
       const my = v.turn === v.me && v.phase === 'bet', mult = v.seen[v.me] ? 2 : 1;
@@ -112,7 +112,7 @@
       const msg = esc(v.log || (v.turn >= 0 ? `${v.names[v.turn]} ki baari` : ''));
       let overlay = '';
       if (v.phase === 'end' && v.res) {
-        if (!ctx.prev || ctx.prev.phase !== 'end') sfx(v.res.w === v.me ? 'win' : 'lose');
+        if (!ctx.prev || ctx.prev.phase !== 'end') sfx(v.res.w === v.me || v.tv ? 'win' : 'lose');
         const rows = v.res.show.map(p => [esc(v.names[p]) + (p === v.res.w ? '' : ''), v.hands[p] ? v.hands[p].map(cardText).join(' ') : '—', CAT[v.res.cats[p]] || '']);
         overlay = readyOverlay(v, `${esc(v.names[v.res.w])} wins <i class="coi"></i>${v.res.pot}`, (rows.length ? scoreTable(['Player', 'Cards', 'Hand'], rows) : '<p>Baaki sab ne pack kiya.</p>') + (v.res.rebuy.length ? `<p class="mut">Free rebuy: ${v.res.rebuy.map(p => esc(v.names[p])).join(', ')}</p>` : ''), 'Next Hand');
       }
