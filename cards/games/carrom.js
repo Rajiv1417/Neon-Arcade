@@ -81,10 +81,11 @@ const Carrom = (() => {
         bar: mine ? '<input type="range" id="crS" class="crs" min="24" max="76" step=".25" aria-label="Striker ki jagah">' : '',
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'White', 'Black', 'Rani', 'Points'], v.names.map((n, p) => [esc(n), v.got[p].w, v.got[p].b, v.got[p].q, `<b>${v.sc[p]}</b>`])), v.win === v.me || v.pass) : ''
       });
+      if (ctx.prev && v.log && v.log !== ctx.prev.log) { if (/^Foul|nahi mila/.test(v.log)) sfx('bad'); else if (/rani jeeti/.test(v.log)) sfx('home') }
       L.v = v; L.mine = mine; L.k = (4 - side(v.n, v.pass && v.turn >= 0 ? v.turn : v.me)) % 4; if (v.phase === 'anim' && v.pass) L.k = (4 - side(v.n, v.turn)) % 4;
       const sl = $('#crS', root); if (sl) { if (!sl._b) { sl._b = 1; sl.value = L.x; sl.oninput = () => { L.x = +sl.value; draw() } } }
       mount($('.crc', root), L);
-      if (v.shot && L.sid !== v.sid) { L.sid = v.sid; L.sim = K.load(v.D, v.shot); L.t0 = performance.now(); L.n = 0; L.sunk = []; L.ls = 0; sfx('hit') }
+      if (v.shot && L.sid !== v.sid) { L.sid = v.sid; L.sim = K.load(v.D, v.shot); L.t0 = performance.now(); L.n = 0; L.sunk = []; L.ls = 0; sfx('strike', { v: Math.min(1, .45 + Math.hypot(v.shot[2], v.shot[3]) / 400) }) }
       if (!v.shot) L.sim = null;
       draw();
     }
@@ -143,7 +144,7 @@ const Carrom = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bgc, 0, 0); g.setTransform(z, 0, 0, z, 6 * z, 6 * z);
     if (L.sim) {
       const want = Math.min(4000, Math.floor((now - L.t0) / 1000 / K.DT)); let mv = true;
-      while (L.n < want && mv) { mv = K.step(L.sim, (t, s) => { if (t === 2) { sfx('good') } else if (s > 14 && now - L.ls > 45) { L.ls = now; sfx('hit') } }); L.n++ }
+      while (L.n < want && mv) { mv = K.step(L.sim, (t, s) => { if (t === 2) sfx('pocket'); else if (s > 14 && now - L.ls > 45) { L.ls = now; sfx(t ? 'wall' : 'hit', { v: Math.min(1, .25 + s / 130) }) } }); L.n++ }
       for (const d of L.sim) if (!d.on && !d.g) { d.g = now }
       for (const d of L.sim) { const r = d.c === 's' ? K.RS : K.RC; if (d.on) { const [x, y] = P(d.x, d.y); disc(g, d.c, x, y, r) } else { const t = (now - d.g) / 220; if (t < 1) { const [x, y] = P(d.px, d.py); g.globalAlpha = 1 - t; disc(g, d.c, x, y, r, 1 - t * .5); g.globalAlpha = 1 } } }
       draw(); return;

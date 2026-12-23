@@ -143,7 +143,7 @@ async function createRoom(T) {
   Object.assign(R, { role: 'host', T, code: newCode(), ready: false, members: [{ name, cid: null, face: myFace() }], game: null });
   refreshTab();
   const net = await T.host(R.code, {
-    onReady(i) { R.ready = true; R.ips = i.ips || []; refreshTab(); sfx('turn') },
+    onReady(i) { R.ready = true; R.ips = i.ips || []; refreshTab(); sfx('join') },
     onError(e) { if (e === 'retry') { createRoom(T); return } toast(String(e)); if (!R.ready) { leaveRoom(true); refreshTab() } },
     onJoin() { },
     onMsg(cid, m) {
@@ -154,7 +154,7 @@ async function createRoom(T) {
         R.members.push({ name: nm, cid, face: Number.isInteger(m.face) ? m.face : undefined }); 
         const old = S.st && S.mode === 'host' ? S.st.names.findIndex((x, i) => i && x === nm && R.gone?.[i] === nm && !S.st.humans[i]) : -1;
         if (old > 0) { S.cids[cid] = old; S.st.humans[old] = true; delete R.gone[old] }
-        roomBroadcast(); toast(nm + (old > 0 ? ' wapas aa gaya' : ' room mein aaya')); sfx('turn');
+        roomBroadcast(); toast(nm + (old > 0 ? ' wapas aa gaya' : ' room mein aaya')); sfx('join');
         if (old > 0) resync(cid); else if (R.game?.kind === 'card') R.net.send(cid, { t: 'start', game: R.game.id, seat: -1 });
       } else if (m.t === 'act' && S.st && S.cids[cid] != null) {
         const r = hostAct(S.cids[cid], m.a); if (r !== true && r) R.net.send(cid, { t: 'err', m: r });
@@ -200,7 +200,7 @@ async function joinRoom(T, target) {
       if (m.t === 'room') {
         const first = !R.ready; R.ready = true;
         R.members = m.members; R.myIdx = m.youIdx; R.code = m.code; R.game = m.game;
-        if (first) { toast('Room ' + m.code + ' join ho gaya'); sfx('turn'); if (!R.game && curView !== 'home') setView('home') }
+        if (first) { toast('Room ' + m.code + ' join ho gaya'); sfx('join'); if (!R.game && curView !== 'home') setView('home') }
         refreshTab();
       } else if (m.t === 'start') {
         if (!GAMES[m.game]) { toast('Ye game aapke version mein nahi hai, app update karo'); return }
@@ -302,6 +302,7 @@ function renderSettings() {
     <div class="list">
       <button class="li" data-s="name"><span class="lt">Naam aur chehra<span class="ls">Room mein sabko yahi dikhenge</span></span><span class="lv">${esc(store.get('name', 'Set'))} ›</span></button>
       <button class="li" data-s="snd"><span class="lt">Sound</span>${sw(store.get('snd', true))}</button>
+      ${store.get('snd', true) ? `<label class="li"><span class="lt" style="flex:0 0 auto">Aawaaz kitni tez</span><input type="range" id="stVol" class="crs" min=".1" max="1" step=".05" value="${store.get('vol', 1)}" style="flex:1;width:auto;min-width:0"></label>` : ''}
       <button class="li" data-s="fast"><span class="lt">Fast mode<span class="ls">Bots aur animations tez</span></span>${sw(store.get('fast', false))}</button>
     </div>
     <div class="sect">App</div><div class="list">
@@ -312,10 +313,11 @@ function renderSettings() {
       <button class="li" data-s="repo"><span class="lt">Source code</span><span class="lv">›</span></button>
     </div>
     <p class="mut" style="font-size:11.5px;text-align:center;margin-top:20px">Chips virtual hain · no real money</p></div>`;
+  if ($('#stVol')) $('#stVol').onchange = e => { store.set('vol', +e.target.value); sfx('dice') };
   $$('[data-s]', $('#vSettings')).forEach(b => b.onclick = async () => {
     const k = b.dataset.s;
     if (k === 'name') { await askName(true); renderSettings() }
-    else if (k === 'snd') { store.set('snd', !store.get('snd', true)); renderSettings() }
+    else if (k === 'snd') { store.set('snd', !store.get('snd', true)); renderSettings(); sfx('right') }
     else if (k === 'fast') { store.set('fast', !store.get('fast', false)); renderSettings() }
     else if (k === 'upd') { $('#stUpd').textContent = 'Checking…'; updMsg = window.checkAppUpdate ? await window.checkAppUpdate(true) : ''; renderSettings() }
     else if (k === 'site') openExt(SITE); else if (k === 'apk') openExt(APK); else if (k === 'repo') openExt(REPO);

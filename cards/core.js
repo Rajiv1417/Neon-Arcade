@@ -111,21 +111,6 @@ async function askName(force) {
   });
 }
 
-/* ---------- sound ---------- */
-let AC = null;
-function sfx(kind) {
-  if (!store.get('snd', true)) return;
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    const P = { card: [520, .05, 'triangle', .06], deal: [380, .04, 'triangle', .05], win: [660, .25, 'sine', .09], lose: [180, .3, 'sawtooth', .05], turn: [880, .08, 'sine', .05], chip: [1200, .04, 'square', .03], move: [300, .05, 'triangle', .09], hit: [900, .025, 'triangle', .07], dice: [160, .09, 'square', .04], bad: [150, .16, 'sawtooth', .04], good: [990, .13, 'sine', .07] }[kind] || [440, .05, 'sine', .05];
-    o.type = P[2]; o.frequency.setValueAtTime(P[0], t);
-    if (kind === 'win') o.frequency.exponentialRampToValueAtTime(1320, t + .22);
-    if (kind === 'lose') o.frequency.exponentialRampToValueAtTime(90, t + .3);
-    g.gain.setValueAtTime(P[3], t); g.gain.exponentialRampToValueAtTime(.0001, t + P[1] + .05);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + P[1] + .06);
-  } catch (e) { }
-}
 const spd = () => store.get('fast', false) ? .45 : 1;
 
 /* ---------- trick-taking helpers ---------- */
@@ -246,17 +231,18 @@ function act(a) {
   if (r !== true && r) toast(r);
 }
 function showView(v) {
-  S.prev = S.view; S.view = v;
+  S.prev = S.view; S.view = v = JSON.parse(JSON.stringify(v)); // a copy: the host engine changes its arrays in place, and prev must keep the old values
   const el = $('#vPlay');
   flipRender(el, () => S.G.render(v, { el, prev: S.prev }));
 }
 
-function rerender() { const el = $('#vPlay'); flipRender(el, () => S.G.render(S.view, { el, prev: S.prev })) }
+/* redraw after a local tap: nothing new happened, so prev = current (no repeated sounds) */
+function rerender() { const el = $('#vPlay'); flipRender(el, () => S.G.render(S.view, { el, prev: S.view })) }
 function turnSfx(v, prev) {
   if (!prev) { sfx('deal'); return }
   const tl = v.trick?.length || 0, pl = prev.trick?.length || 0;
-  if (tl > pl) sfx('card');
-  if (v.turn === v.me && prev.turn !== v.me && !v.over) sfx('turn');
+  if (tl > pl) sfx('card'); else if (pl && !tl) sfx('sweep');
+  if (v.turn === v.me && prev.turn !== v.me && !v.over) sfx('turn', { d: .18, v: .8 });
 }
 /* ---------- table layout helpers ---------- */
 function seatXY(p, v) {
@@ -327,6 +313,7 @@ function gateReady(st, p) { st.waiting = (st.waiting || []).filter(x => x !== p)
 /* ---------- board games: static board layer stays, only changed parts are redrawn ---------- */
 /* o: {k, key, size, frame, static, dyn, players:[{sub,turn,out,col}], msg, bar, overlay} */
 function boardView(v, ctx, o) {
+  if (ctx.prev && !v.pass && !v.over && v.turn === v.me && ctx.prev.turn !== v.me) sfx('turn', { d: .22, v: .8 });
   const el = ctx.el;
   let root = $('.bg', el);
   const order = Array.from({ length: v.n }, (_, i) => v.pass ? i : (v.me + i) % v.n);

@@ -62,7 +62,7 @@
       const seq = P(from).splice(i);
       P(to).push(...seq); moves++;
       def.after?.(st, from, to);
-      sfx('card'); draw();
+      sfx(to[0] === 'f' ? 'ting' : 'card'); draw();
     }
     function tryMove(from, i, to) {
       if (from === to) return false;
@@ -272,7 +272,7 @@
     after(st, from, to) {
       for (const id of [from, to]) {
         const p = st.piles[id]; if (!p || id[0] !== 't') continue;
-        if (p.length >= 13) { const run = p.slice(-13); if (V(run[0].c) === 13 && spSeq(run)) { p.splice(-13); st.piles.done.push(...run.slice(-1)); st.extra.done++; sfx('win') } }
+        if (p.length >= 13) { const run = p.slice(-13); if (V(run[0].c) === 13 && spSeq(run)) { p.splice(-13); st.piles.done.push(...run.slice(-1)); st.extra.done++; sfx('line') } }
         if (p.length && !p[p.length - 1].up) p[p.length - 1].up = true;
       }
     },

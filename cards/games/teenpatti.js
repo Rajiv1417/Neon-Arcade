@@ -86,7 +86,7 @@
       };
     },
     render(v, ctx) {
-      if (ctx.prev && v.pot > ctx.prev.pot) { sfx('chip'); const q = v.chips.findIndex((c, i) => c < ctx.prev.chips[i]); if (q >= 0) setTimeout(() => flyCoins(q === v.me ? $('.mybd .av', ctx.el) : $(`#st-${q} .av`, ctx.el), $('.potc', ctx.el)), 20) } if (v.turn === v.me && ctx.prev?.turn !== v.me) sfx('turn');
+      if (ctx.prev && v.mine && !ctx.prev.mine && v.phase !== 'end') sfx('flip'); else if (ctx.prev && v.packed.some((x, i) => x && !ctx.prev.packed[i])) sfx('sweep'); if (!ctx.prev || ctx.prev.phase === 'end' && v.phase === 'bet') sfx('deal'); else if (v.pot > ctx.prev.pot) { sfx('chip'); const q = v.chips.findIndex((c, i) => c < ctx.prev.chips[i]); if (q >= 0) setTimeout(() => flyCoins(q === v.me ? $('.mybd .av', ctx.el) : $(`#st-${q} .av`, ctx.el), $('.potc', ctx.el)), 20) } if (v.turn === v.me && ctx.prev?.turn !== v.me) sfx('turn');
       const seats = v.names.map((_, p) => ({ badge: `<span class="coin"><i class="coi"></i>${v.chips[p]}</span> · ${v.packed[p] ? 'Packed' : v.seen[p] ? 'Seen' : 'Blind'}`, turn: v.turn === p, out: v.packed[p], dealer: v.dealer === p }));
       let center = '';
       for (let p = 0; p < v.n; p++) {

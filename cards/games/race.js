@@ -50,7 +50,7 @@
     view(st) { return { t: st.t, sl: st.sl, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, can: st.phase === 'pick' ? movable(st, st.turn) : [], over: st.phase === 'over', win: st.win, log: st.log, cuts: st.cuts, toasts: st.toasts } },
     render(v, ctx) {
       const pv = ctx.prev; showToasts(v);
-      if (pv) { if (pv.rid !== v.rid) sfx('dice'); else if (JSON.stringify(pv.t) !== JSON.stringify(v.t)) sfx('move') }
+      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else { let k = '', mv = 0; v.t.forEach((T, p) => T.forEach((x, j) => { const o = pv.t[p][j]; if (x === o) return; if (x < o) k = 'cut'; else { mv = x; if (o < 0) k = k || 'open'; else if (x === 56) k = k || 'home' } })); if (k) sfx(k); else if (mv) sfx('step', { r: .94 + mv % 6 * .045 }) } }
       const k = v.pass ? 3 : (3 - v.sl[v.me] + 4) % 4, u = 100 / 15, mine = v.turn === v.me;
       const stat = () => {
         const R = (r, c, w, h, f, x = '') => `<rect x="${c}" y="${r}" width="${w}" height="${h}" fill="${f}" ${x}/>`, G = 'stroke="#c9b9a0" stroke-width=".035"';
@@ -107,7 +107,7 @@
     view(st) { return { pos: st.pos, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, ev: st.ev, over: st.phase === 'over', win: st.win } },
     render(v, ctx) {
       const pv = ctx.prev, mine = v.turn === v.me;
-      if (pv) { if (pv.rid !== v.rid) sfx('dice'); else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'good' : 'bad'); else if (pv.pos + '' !== v.pos + '') sfx('move') }
+      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'climb' : 'hiss'); else if (pv.pos + '' !== v.pos + '') sfx('step', { r: .94 + (v.pos[v.turn] || 0) % 6 * .045 }) }
       const stat = () => {
         const C = ['#fff3d6', '#ffd99a', '#d9f2e3', '#cfe4ff', '#ffd9de']; let s = '';
         for (let n = 1; n <= 100; n++) { const [x, y] = xyS(n); s += `<rect x="${x - .5}" y="${y - .5}" width="1" height="1" fill="${n === 100 ? '#ffc83d' : C[(n * 3 + Math.floor((n - 1) / 10)) % 5]}"/><path d="M${x - .47} ${y + .47}V${y - .47}H${x + .47}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".05"/><path d="M${x + .48} ${y - .48}V${y + .48}H${x - .48}" fill="none" stroke="#000" stroke-opacity=".13" stroke-width=".04"/><text x="${x - .43}" y="${y - .2}" font-size=".25" font-weight="700" fill="#4a3f6b">${n}</text>` }
