@@ -13,4 +13,11 @@ await h.click('[data-tab=home]'); await h.click('[data-g=ludo]'); await h.click(
 for (let k = 0; k < 90; k++) { for (const p of [h, g1, g2]) await p.evaluate(() => { const a = [...document.querySelectorAll('#vPlay [data-a]')].map(x => JSON.parse(x.dataset.a)).filter(a => !a.local && a.type !== 'rematch'); if (a.length) act(a[0]) }); await zz(200) }
 const seen = () => Promise.all([h.evaluate(() => S.st.rid), g1.evaluate(() => S.view.rid), g2.evaluate(() => S.view.rid)]); const r = await seen(); console.log('dice rolls seen by host/guest1/guest2', r);
 if (!ok || r[0] < 5 || Math.abs(r[0] - r[1]) > 1 || Math.abs(r[0] - r[2]) > 1) bad++;
-for (const p of [h, g1, g2]) await p.shut(); console.log(bad ? 'FAILED' : 'PASSED'); process.exit(bad ? 1 : 0);
+for (const p of [h, g1, g2]) await p.shut();
+// TV mode: the page a TV opens, two phones through the QR link, the first phone picks the game
+const tv = await mk('TV', '?tv=1'); await tv.setViewportSize({ width: 960, height: 540 }); await tv.waitForFunction(() => R.ready, null, { timeout: 20000 }); const link = await tv.evaluate(() => tvLink());
+const ph = []; for (const n of ['Raj', 'Asha']) { const p = await mk(n, new URL(link).search); await p.waitForFunction(() => R.ready, null, { timeout: 25000 }); ph.push(p) }
+await ph[0].click('[data-tab=home]'); await ph[0].click('[data-g=ludo]'); await ph[0].click('#suGo'); await tv.waitForFunction(() => S.view && curView === 'play', null, { timeout: 10000 });
+for (let k = 0; k < 40; k++) { for (const p of ph) await p.evaluate(() => { const a = [...document.querySelectorAll('#vPlay [data-a]')].map(x => JSON.parse(x.dataset.a)).filter(a => !a.local && a.type !== 'rematch'); if (a.length) act(a[0]) }); await zz(300) }
+const q = [await tv.evaluate(() => S.view.rid), ...await Promise.all(ph.map(p => p.evaluate(() => S.view?.rid)))]; console.log('TV mode', link, 'dice rolls on tv/phone1/phone2', q); if (q[0] < 3 || Math.abs(q[0] - q[1]) > 1 || Math.abs(q[0] - q[2]) > 1) bad++;
+for (const p of [tv, ...ph]) await p.shut(); console.log(bad ? 'FAILED' : 'PASSED'); process.exit(bad ? 1 : 0);
