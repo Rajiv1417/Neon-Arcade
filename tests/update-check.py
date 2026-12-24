@@ -19,9 +19,12 @@ def tap(pat, wait=60, cls=''):
     while time.time() < end:
         p = find(pat, cls)
         if p: sh('shell', 'input', 'tap', *map(str, p)); print('tapped', pat, p, flush=True); return True
+        w = find('Wait')
+        if w: sh('shell', 'input', 'tap', *map(str, w))
         time.sleep(1)
     shot('missing'); print(sh('logcat', '-d', '-s', 'Capacitor/Console:V', 'Capacitor/Plugin:V', 'chromium:V')[-3000:]); print('visible:', re.findall(r' text="([^"]+)"', ui())); sys.exit(f'{pat!r} never showed up')
 subprocess.run('sudo apt-get install -y -q imagemagick >/dev/null 2>&1', shell=True)
+sh('shell', 'settings', 'put', 'global', 'hide_error_dialogs', '1')   # slow emulator: 'Launcher isn't responding'
 print(sh('install', sys.argv[1]).strip()); old = ver(); print('installed build', old)
 sh('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sleep(8)
 p = find('Update'); shot('banner'); tap('Update'); time.sleep(4); shot('after_update_tap')
