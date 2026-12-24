@@ -112,7 +112,7 @@
       const msg = esc(v.log || (v.turn >= 0 ? `${v.names[v.turn]} ki baari` : ''));
       let overlay = '';
       if (v.phase === 'end' && v.res) {
-        if (!ctx.prev || ctx.prev.phase !== 'end') sfx(v.res.w === v.me || v.tv ? 'win' : 'lose');
+        if (!ctx.prev || ctx.prev.phase !== 'end') { sfx('drum'); sfx(v.res.w === v.me || v.tv ? 'win' : 'lose', { d: .75 }) };
         const rows = v.res.show.map(p => [esc(v.names[p]) + (p === v.res.w ? '' : ''), v.hands[p] ? v.hands[p].map(cardText).join(' ') : '—', CAT[v.res.cats[p]] || '']);
         overlay = readyOverlay(v, `${esc(v.names[v.res.w])} wins <i class="coi"></i>${v.res.pot}`, (rows.length ? scoreTable(['Player', 'Cards', 'Hand'], rows) : '<p>Baaki sab ne pack kiya.</p>') + (v.res.rebuy.length ? `<p class="mut">Free rebuy: ${v.res.rebuy.map(p => esc(v.names[p])).join(', ')}</p>` : ''), 'Next Hand');
       }

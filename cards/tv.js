@@ -24,7 +24,7 @@ function tvBoot() {
   const s = document.createElement('div'); s.id = 'tvSide'; $('#app').appendChild(s);
   addEventListener('keydown', tvKey);
   setInterval(tvFocus, 350);
-  tvOpen(); tvHome();
+  tvOpen(); tvHome(); setTimeout(sndWarm, 1200); // a remote control never sends a tap
 }
 
 /* ---------- lobby ---------- */

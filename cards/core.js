@@ -298,6 +298,7 @@ function hostEmo(p, k) {
 function showEmo(p, k) {
   const v = S.view, el = $('#vPlay'); if (!v || curView !== 'play' || !EMO[k] || !(p >= 0 && p < v.n)) return;
   const pl = $$('.pl', el), at = $('.pad', el) ? (p === v.me ? $('.pdh', el) : null) : pl.length ? (v.pass ? pl[p] : p === v.me ? pl[pl.length - 1] : pl[(p - v.me + v.n) % v.n - 1]) : p === v.me ? $('.mybd', el) : $('#st-' + p, el);
+  sfx(['haha', 'fire', 'clap', 'sad', 'angry', 'party'][k], { v: .8 });
   const r = (at || el).getBoundingClientRect(), d = document.createElement('div'); d.className = 'emo'; d.innerHTML = `${EMO[k]}<small>${esc(v.names[p])}</small>`;
   d.style.left = Math.min(innerWidth - 70, Math.max(60, r.left + r.width / 2)) + 'px'; d.style.top = Math.min(innerHeight - 130, Math.max(60, r.top + r.height * (at ? .8 : .5))) + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200);
 }
@@ -313,7 +314,7 @@ function padDice(v, mine, dice, roll) { const on = mine && v.phase === 'roll'; r
 function turnSfx(v, prev) {
   if (!prev) { sfx('deal'); return }
   const tl = v.trick?.length || 0, pl = prev.trick?.length || 0;
-  if (tl > pl) sfx('card'); else if (pl && !tl) sfx('sweep');
+  if (tl > pl) { const c = v.trick[tl - 1].c, cut = v.trump && c.s === v.trump && v.trick[0].c.s !== v.trump; sfx(cut ? 'slam' : 'card') } else if (pl && !tl) sfx('sweep');
   if (v.turn === v.me && prev.turn !== v.me && !v.over) sfx('turn', { d: .18, v: .8 });
 }
 /* ---------- table layout helpers ---------- */

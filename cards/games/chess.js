@@ -165,7 +165,7 @@ const Chess = (() => {
     },
     render(v, ctx) {
       const L = S._ch = S._ch || { sel: -1 }; if (v.turn !== v.me || !(v.b[L.sel] * v.t > 0)) L.sel = -1;
-      if (ctx.prev && ctx.prev.ln !== v.ln) sfx(v.chk >= 0 ? 'check' : v.cap.flat().length > ctx.prev.cap.flat().length ? 'take' : 'place');
+      if (ctx.prev && ctx.prev.ln !== v.ln) sfx(v.over && v.chk >= 0 ? 'gong' : v.chk >= 0 ? 'check' : v.cap.flat().length > ctx.prev.cap.flat().length ? 'take' : 'place');
       const flip = !v.pass && v.me !== v.w, xy = s => { const f = s & 7, r = s >> 4; return flip ? [7 - f, r] : [f, 7 - r] };
       const u = 100 / 8, at = s => { const [x, y] = xy(s); return `left:${x * u}%;top:${y * u}%` };
       const cells = () => { let h = ''; for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) { const s = r * 16 + f, [x, y] = xy(s); h += `<i class="sq ${(r + f) % 2 ? 'lt' : ''}" style="${at(s)}">${y === 7 ? `<u class="fl">${'abcdefgh'[f]}</u>` : ''}${x === 0 ? `<u class="rk">${r + 1}</u>` : ''}</i>` } return `<div class="chb">${h}</div>` };

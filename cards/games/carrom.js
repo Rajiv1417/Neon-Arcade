@@ -104,7 +104,7 @@ const Carrom = (() => {
         bar: mine ? '<input type="range" id="crS" class="crs" min="24" max="76" step=".25" aria-label="Striker ki jagah">' : '',
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'White', 'Black', 'Rani', 'Points'], v.names.map((n, p) => [esc(n), v.got[p].w, v.got[p].b, v.got[p].q, `<b>${v.sc[p]}</b>`])), v.win === v.me || v.pass) : ''
       });
-      if (ctx.prev && v.log && v.log !== ctx.prev.log) { if (/^Foul|nahi mila/.test(v.log)) sfx('bad'); else if (/rani jeeti/.test(v.log)) sfx('home') }
+      if (ctx.prev && v.log && v.log !== ctx.prev.log) { if (/^Foul|nahi mila/.test(v.log)) sfx('whistle'); else if (/rani jeeti/.test(v.log)) { sfx('home'); sfx('clap', { d: .3, v: .8 }) } }
       L.v = v; L.mine = mine; L.k = (4 - side(v.n, v.pass && v.turn >= 0 ? v.turn : v.me)) % 4; if (v.phase === 'anim' && v.pass) L.k = (4 - side(v.n, v.turn)) % 4;
       if (v.tv) { const k = v.turn + '/' + v.sid + v.phase; if (L.gk !== k) { L.gk = k; L.x = 50; L.d = null; L.ghost = v.phase === 'aim' && v.turn >= 0 && v.humans[v.turn] } }
       const sl = $('#crS', root); if (sl) { if (!sl._b) { sl._b = 1; sl.value = L.x; sl.oninput = () => { L.x = +sl.value; draw() } } }

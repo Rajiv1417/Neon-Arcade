@@ -58,7 +58,8 @@
     },
     render(v, ctx) {
       const pv = ctx.prev; showToasts(v);
-      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else { let k = '', mv = 0; v.t.forEach((T, p) => T.forEach((x, j) => { const o = pv.t[p][j]; if (x === o) return; if (x < o) k = 'cut'; else { mv = x; if (o < 0) k = k || 'open'; else if (x === 56) k = k || 'home' } })); if (k) sfx(k); else if (mv) sfx('step', { r: .94 + mv % 6 * .045 }) } }
+      if (pv && v.log && v.log !== pv.log && /^Teen baar/.test(v.log)) sfx('sad');
+      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else { let k = '', mv = 0; v.t.forEach((T, p) => T.forEach((x, j) => { const o = pv.t[p][j]; if (x === o) return; if (x < o) k = 'cut'; else { mv = x; if (o < 0) k = k || 'open'; else if (x === 56) k = k || 'home' } })); if (k) sfx(k); if (k === 'home') sfx('clap', { d: .25, v: .8 }); if (k === 'cut') sfx('boing', { d: .35, v: .7 }); if (!k && mv) sfx('step', { r: .94 + mv % 6 * .045 }) } }
       const k = v.pass ? 3 : (3 - v.sl[v.me] + 4) % 4, u = 100 / 15, mine = v.turn === v.me;
       const stat = () => {
         const R = (r, c, w, h, f, x = '') => `<rect x="${c}" y="${r}" width="${w}" height="${h}" fill="${f}" ${x}/>`, G = 'stroke="#c9b9a0" stroke-width=".035"';
@@ -107,7 +108,7 @@
     else if (g === 'again') { st.again = 1; m = `${nm} ko ek aur baari!` }
     else if (g === 'push') { st.pos[top] = Math.max(1, st.pos[top] - 6); if (LAD[st.pos[top]] || SNK[st.pos[top]]) st.pos[top]++; m = `${nm} ne ${st.names[top]} ko peeche dhakel diya!` }
     else { const x = st.pos[top]; st.pos[top] = st.pos[p]; st.pos[p] = x; m = `Adla-badli! ${nm} aur ${st.names[top]} ki jagah badal gayi` }
-    st.gm = m; toastAll(st, m); st.phase = g === 'run' ? 'move' : 'gifted';
+    st.gm = m; st.gk = g; toastAll(st, m); st.phase = g === 'run' ? 'move' : 'gifted';
   }
   const xyS = n => { if (n < 1) return [-.1, 9.5]; const r = Math.floor((n - 1) / 10), c = (n - 1) % 10; return [(r % 2 ? 9 - c : c) + .5, 9.5 - r] };
   const pickBtns = v => `<div class="dpk">${v.d.map(d => { const g = goes(v, v.pos[v.turn] + d); return `<button class="${g === 'up' || g === 'gift' ? 'ok' : g === 'down' && !v.sh[v.turn] ? 'no' : ''}" ${g === null ? 'disabled' : A({ type: 'die', x: d })}>${diceHTML(d, false, 46)}<b>${dieTip(v, d)}</b></button>` }).join('')}</div>`;
@@ -128,15 +129,16 @@
       return null;
     },
     bot(st, p) { if (st.phase === 'roll') return { type: 'roll' }; const v = x => { const y = st.pos[p] + x, g = goes(st, y); return g === null ? -99 : (LAD[y] || (st.sh[p] ? y : SNK[y]) || y) + (g === 'gift' ? 6 : 0) + (y === 100 ? 99 : 0) }; return { type: 'die', x: st.d.slice().sort((a, b) => v(b) - v(a))[0] } },
-    view(st) { return { dh: st.dh, d: st.d, sh: st.sh, gm: st.gm, toasts: st.toasts, pos: st.pos, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, ev: st.ev, over: st.phase === 'over', win: st.win } },
+    view(st) { return { dh: st.dh, d: st.d, sh: st.sh, gm: st.gm, gk: st.gk, toasts: st.toasts, pos: st.pos, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, ev: st.ev, over: st.phase === 'over', win: st.win } },
     pad(v, mine) {
       const x = v.pos[v.me];
       const pk = mine && v.phase === 'pick';
       return { sub: (x ? `Khaana ${x} · ${100 - x} baaki` : 'Shuruaat') + (v.sh[v.me] ? ' · kavach' : ''), title: pk ? 'Kaunsa dice chaloge?' : '', win: v.over ? v.names[v.win] : '', body: v.gm ? `<p class="pdl">${esc(v.gm)}</p>` : v.ev && v.turn >= 0 ? `<p class="pdl">${v.ev === 'up' ? 'Seedhi mil gayi!' : 'Saanp ne kaat liya!'}</p>` : '', btns: pk ? pickBtns(v) : padDice(v, mine, v.dh ? v.d : [v.die], v.phase === 'rolled') };
     },
     render(v, ctx) {
-      const pv = ctx.prev, mine = v.turn === v.me; showToasts(v); if (pv && v.gm && v.gm !== pv.gm) sfx('kismat');
-      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (!v.dh && v.die === 6) sfx('six', { d: .68 }) } else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'climb' : 'hiss'); else if (pv.pos + '' !== v.pos + '') sfx('step', { r: .94 + (v.pos[v.turn] || 0) % 6 * .045 }) }
+      const pv = ctx.prev, mine = v.turn === v.me; showToasts(v); if (pv && v.gm && v.gm !== pv.gm) sfx({ run: 'magic', shield: 'shield', again: 'goal', push: 'boing', swap: 'swap' }[v.gk] || 'kismat');
+      if (pv && v.sh.some((x, p) => pv.sh[p] && !x)) sfx('shield');
+      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (!v.dh && v.die === 6) sfx('six', { d: .68 }) } else if (v.ev && !pv.ev) { sfx(v.ev === 'up' ? 'climb' : 'hiss'); if (v.ev === 'down') sfx('fall', { d: .55 }) } else if (pv.pos + '' !== v.pos + '') sfx('step', { r: .94 + (v.pos[v.turn] || 0) % 6 * .045 }) }
       const stat = () => {
         const C = ['#fff3d6', '#ffd99a', '#d9f2e3', '#cfe4ff', '#ffd9de']; let s = '';
         for (let n = 1; n <= 100; n++) { const [x, y] = xyS(n); s += `<rect x="${x - .5}" y="${y - .5}" width="1" height="1" fill="${n === 100 ? '#ffc83d' : C[(n * 3 + Math.floor((n - 1) / 10)) % 5]}"/><path d="M${x - .47} ${y + .47}V${y - .47}H${x + .47}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".05"/><path d="M${x + .48} ${y - .48}V${y + .48}H${x - .48}" fill="none" stroke="#000" stroke-opacity=".13" stroke-width=".04"/><text x="${x - .43}" y="${y - .2}" font-size=".25" font-weight="700" fill="#4a3f6b">${n}</text>` }
