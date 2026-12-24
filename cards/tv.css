@@ -59,3 +59,7 @@ body.tv{--u:calc(100vh/540)}
 .tsr .btn{font:800 calc(var(--u)*23)/1 var(--disp);padding:calc(var(--u)*15) calc(var(--u)*40);border-radius:calc(var(--u)*16);margin:calc(var(--u)*14) 0 calc(var(--u)*24);display:inline-flex}.tsr .btn:disabled{opacity:.45}
 .tsq{display:flex;align-items:center;gap:calc(var(--u)*16);background:#fff;border-radius:calc(var(--u)*18);padding:calc(var(--u)*10);max-width:calc(var(--u)*420)}.tsq .qr{flex:0 0 auto;width:calc(var(--u)*112);height:calc(var(--u)*112)}
 .tsq b{display:block;font:800 calc(var(--u)*18)/1.2 var(--disp);color:var(--navy)}.tsq span{font-size:calc(var(--u)*13.5);color:var(--mut);line-height:1.35;display:block}
+
+.tv .bxm{max-width:calc(var(--u)*560)}.tv .bxm p,.tv .mdl.win p{font-size:calc(var(--u)*18)}.tv .itr li{font-size:calc(var(--u)*20)}.tv .gbs{grid-template-columns:repeat(4,1fr)}.tv .gbs button{min-height:calc(var(--u)*110)}.tv .gbs button>svg{width:calc(var(--u)*66);height:calc(var(--u)*66)}.tv .gbs b{font-size:calc(var(--u)*18)}.tv .gbs small{font-size:calc(var(--u)*14)}.tv .gbs button>svg{animation:none!important}
+.tv .emo{font-size:calc(var(--u)*84)}.tv .emo small{font-size:calc(var(--u)*17)}
+.tv .bfs .bf{font-size:calc(var(--u)*12)}

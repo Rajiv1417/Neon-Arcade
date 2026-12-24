@@ -265,7 +265,7 @@ function act(a) {
 }
 function showView(v) {
   S.prev = S.view; S.view = v = JSON.parse(JSON.stringify(v)); // a copy: the host engine changes its arrays in place, and prev must keep the old values
-  const el = $('#vPlay');
+  emoBar(); const el = $('#vPlay');
   if (onPad()) { padRender(v, el); return }
   flipRender(el, () => S.G.render(v, { el, prev: S.prev }));
   if (TV) tvAfter();
@@ -281,12 +281,30 @@ function padRender(v, el) {
   if (mine && pv && pv !== v && pv.turn !== v.me) sfx('turn');
   const title = v.over ? `${esc(o.win)} jeeta!` : o.title || (mine ? 'Aapki baari' : v.turn >= 0 ? `${esc(v.names[v.turn])} ki baari` : '');
   if (!$('.pad', el)) el.innerHTML = '<div class="game pad"></div>';
-  const root = $('.pad', el); root.classList.remove('sent');
+  const root = $('.pad', el); root.classList.remove('sent'); if (o.on && !padRender.on) sfx('turn'); padRender.on = o.on;
   morph(root, `<div class="pdh ${mine ? 'turn' : ''}" style="--c:${o.col || PC[v.me]}"><span class="pav">${vFace(v, v.me)}</span><span class="pin"><b>${esc(v.names[v.me])}</b><small>${o.sub || ''}</small></span></div>
-    <div class="pdt"><b>${title}</b>${mine || v.over ? '' : '<span>Board TV par dekho</span>'}</div>
+    <div class="pdt"><b>${title}</b>${mine || v.over || o.hide ? '' : '<span>Board TV par dekho</span>'}</div>
     <div class="pdm">${v.over ? '' : o.body || ''}</div>
     <div class="pdb">${v.over ? `<button class="btn pri block" ${A({ type: 'rematch' })}>Play again</button>` : o.btns || ''}</div>`);
   S.G.padReady?.(v, mine, root);
+}
+/* ---------- reactions: a tap on a face floats up over that player on every screen ---------- */
+const EMO = ['😂', '🔥', '👏', '😭', '😡', '🎉'];
+function sendEmo(k) { const t = Date.now(); if (t - (sendEmo.t || 0) < 900) return; sendEmo.t = t; if (S.mode === 'guest') S.net?.send({ t: 'emo', k }); else if (S.mode === 'host' && S.me >= 0) hostEmo(S.me, k); navigator.vibrate?.(15) }
+function hostEmo(p, k) {
+  if (!EMO[k] || !S.st || p == null) return; const t = Date.now(), L = hostEmo.t = hostEmo.t || {}; if (t - (L[p] || 0) < 700) return; L[p] = t;
+  for (const cid in S.cids) S.net.send(cid, { t: 'emo', p, k }); showEmo(p, k);
+}
+function showEmo(p, k) {
+  const v = S.view, el = $('#vPlay'); if (!v || curView !== 'play' || !EMO[k] || !(p >= 0 && p < v.n)) return;
+  const pl = $$('.pl', el), at = $('.pad', el) ? (p === v.me ? $('.pdh', el) : null) : pl.length ? (v.pass ? pl[p] : p === v.me ? pl[pl.length - 1] : pl[(p - v.me + v.n) % v.n - 1]) : p === v.me ? $('.mybd', el) : $('#st-' + p, el);
+  const r = (at || el).getBoundingClientRect(), d = document.createElement('div'); d.className = 'emo'; d.innerHTML = `${EMO[k]}<small>${esc(v.names[p])}</small>`;
+  d.style.left = Math.min(innerWidth - 70, Math.max(60, r.left + r.width / 2)) + 'px'; d.style.top = Math.min(innerHeight - 130, Math.max(60, r.top + r.height * (at ? .8 : .5))) + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 2200);
+}
+function emoBar() {
+  let b = $('#emo'); const on = curView === 'play' && !TV && (S.mode === 'guest' || S.mode === 'host') && S.me >= 0;
+  if (!b) { if (!on) return; b = document.createElement('div'); b.id = 'emo'; b.innerHTML = `<button class="eo" aria-label="Reaction bhejo">😊</button><div>${EMO.map((e, k) => `<button data-e="${k}">${e}</button>`).join('')}</div>`; document.body.appendChild(b); b.onclick = e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.e) sendEmo(+x.dataset.e); b.classList.toggle('op', !x.dataset.e && !b.classList.contains('op')) } }
+  b.classList.toggle('on', on); if (!on) b.classList.remove('op');
 }
 /* instant answer to a tap, until the TV replies */
 function padSent() { const p = $('#vPlay .pad'); if (!p) return; p.classList.add('sent'); navigator.vibrate?.(25); clearTimeout(padSent.t); padSent.t = setTimeout(padFree, 3000) }

@@ -24,7 +24,7 @@ const boss = () => isHost() || (R.role === 'guest' && !!R.tv && R.ready && R.myI
 /* ---------- navigation ---------- */
 function setView(v, push = true) {
   $$('.view').forEach(e => e.classList.toggle('on', e.id === 'v' + v[0].toUpperCase() + v.slice(1)));
-  curView = v; setScene(v === 'play' ? S.G?.id : '');
+  curView = v; emoBar(); setScene(v === 'play' ? S.G?.id : '');
   if (push) history.pushState({ v }, '');
   const tab = TABS.includes(v);
   $('#nav').classList.toggle('hide', !tab || CB);
@@ -109,7 +109,7 @@ function openSetup(G) {
     $('#vSetup').innerHTML = `<div class="wrap" style="max-width:520px">
       <div class="sucv">${coverSVG(G.id)}</div><p class="mut" style="font-size:14.5px;margin:12px 2px 0">${esc(G.tag)}</p>
       ${nCh.length > 1 ? `<div class="opt"><div class="lab">Kitne player</div><div class="seg">${nCh.map(i => `<button class="${cfg.n === i ? 'on' : ''}" data-n="${i}">${i}</button>`).join('')}</div></div>` : ''}
-      ${(G.opts || []).map(o => `<div class="opt"><div class="lab">${o.label}</div><div class="seg">${o.ch.map(([v, l]) => `<button class="${cfg.opts[o.k] === v ? 'on' : ''}" data-ok="${o.k}" data-ov='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`).join('')}
+      ${(G.opts || []).filter(o => !o.when || o.when(cfg.opts)).map(o => `<div class="opt"><div class="lab">${o.label}</div><div class="seg">${o.ch.map(([v, l]) => `<button class="${cfg.opts[o.k] === v ? 'on' : ''}" data-ok="${o.k}" data-ov='${JSON.stringify(v)}'>${l}</button>`).join('')}</div></div>`).join('')}
       <p class="mut" style="font-size:13.5px;margin:16px 2px 0">${boss() ? `Room se <b style="color:var(--txt)">${humans} player${humans > 1 ? 's' : ''}</b>${bots ? ` + ${bots} bot${bots > 1 ? 's' : ''}` : ''}${extra > 0 ? ` · ${extra} wait karenge (seats full)` : ''}` : cfg.n > 1 ? `Aap + ${bots} computer bot${bots > 1 ? 's' : ''}` : "Akele khelo"}</p>
       <button class="btn pri block" id="suGo" style="margin-top:14px;padding:15px">${R.tv ? 'TV par shuru karo' : boss() ? 'Room ke saath shuru karo' : cfg.n > 1 ? 'Computer ke saath khelo' : 'Shuru karo'}</button>
       ${G.pass && !inRoom() && cfg.n > 1 ? `<button class="btn block" id="suPass" style="margin-top:10px">Ek hi phone par ${cfg.n} log khelo</button>` : ''}
@@ -180,7 +180,8 @@ async function createRoom(T) {
       } else if (R.tv && (m.t === 'pick' || m.t === 'end')) {
         if (R.members[0]?.cid !== cid) return;
         if (m.t === 'pick') tvPick(String(m.game), m.cfg); else if (R.game) { endRoomGame(); setView('home', false) }
-      } else if (m.t === 'aim' && R.tv && S.st && S.cids[cid] != null) S.G.onAim?.(S.cids[cid], m);
+      } else if (m.t === 'emo') hostEmo(S.cids[cid], m.k);
+      else if (m.t === 'aim' && R.tv && S.st && S.cids[cid] != null) S.G.onAim?.(S.cids[cid], m);
       else if (m.t === 'act' && S.st && S.cids[cid] != null) {
         const r = hostAct(S.cids[cid], m.a); if (r !== true && r) R.net.send(cid, { t: 'err', m: r });
       };
@@ -240,6 +241,7 @@ async function joinRoom(T, target) {
         if (curView === 'play') showView(m.v); else { S.prev = S.view; S.view = m.v }
       }
       else if (m.t === 'lobby') { if (m.q && S.mode !== 'guest') return; cleanupGame(); R.game = null; setView('home'); if (!CB) toast('Game khatam — room mein wapas') }
+      else if (m.t === 'emo') showEmo(m.p, m.k);
       else if (m.t === 'err') { toast(m.m); padFree() }
       else if (m.t === 'full') { toast('Room full hai'); leaveRoom(true); refreshTab() }
     },

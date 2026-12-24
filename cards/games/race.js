@@ -10,12 +10,12 @@
   const slots = n => n === 2 ? [0, 2] : n === 3 ? [0, 1, 2] : [0, 1, 2, 3];
   const cellOf = (sl, pr, k) => pr < 0 ? [YARD[sl][0] + 1.5 + (k >> 1) * 2, YARD[sl][1] + 1.5 + (k & 1) * 2] : pr <= 50 ? TR[(sl * 13 + pr) % 52] : HOMEC[sl](pr - 51);
   const rotC = ([r, c], k) => { for (let i = 0; i < k; i++) [r, c] = [c, 14 - r]; return [r, c] };
-  const movable = (st, p) => st.t[p].map((x, k) => x < 0 ? (st.die === 6 ? k : -1) : x + st.die <= 56 ? k : -1).filter(k => k >= 0);
+  const movable = (st, p) => st.t[p].map((x, k) => x < 0 ? (st.die === 6 || st.die === 1 && st.opts.quick ? k : -1) : x + st.die <= 56 ? k : -1).filter(k => k >= 0);
   const nextL = st => { st.six = 0; st.turn = (st.turn + 1) % st.n; st.phase = 'roll' };
   registerGame({
     id: 'ludo', name: 'Ludo', cat: 'board', tag: 'Chaar gotiyan, ek daud ghar tak', players: { min: 2, max: 4, def: 4 }, botDelay: 500, pass: true,
-    opts: [{ k: 'quick', label: 'Shuruaat', ch: [[1, 'Quick (1 goti bahar)'], [0, 'Classic (6 chahiye)']], def: 1 }],
-    rules: '<ul><li>Dice par <b>6</b> aane par goti ghar se nikalti hai.</li><li>Dusre ki goti par pahunche toh wo ghar wapas. <b>Star</b> wale khaane safe hain.</li><li>6 aane par, goti kaatne par ya goti ghar pahunchne par <b>ek aur baari</b>. Lagataar teen 6 aaye toh baari gayi.</li><li>Jiski chaaron gotiyan pehle beech mein pahunchi, wo jeeta. Aakhri khaane ke liye sahi number chahiye.</li></ul>',
+    opts: [{ k: 'quick', label: 'Shuruaat', ch: [[1, 'Quick (1 goti bahar)'], [0, 'Classic (6 chahiye)']], def: 1 }, { k: 'goal', label: 'Jeetne ke liye', ch: [[2, '2 goti ghar'], [4, 'Chaaron goti']], def: 2 }],
+    rules: '<ul><li>Dice par <b>6</b> aane par goti ghar se nikalti hai. Quick mein <b>1</b> par bhi nikalti hai.</li><li>Dusre ki goti par pahunche toh wo ghar wapas. <b>Star</b> wale khaane safe hain.</li><li>6 aane par, goti kaatne par ya goti ghar pahunchne par <b>ek aur baari</b>. Lagataar teen 6 aaye toh baari gayi.</li><li>Jiski <b>2 gotiyan</b> (ya chaaron, jo aapne chuna) pehle beech mein pahunchi, wo jeeta. Aakhri khaane ke liye sahi number chahiye.</li></ul>',
     setup(cfg) { return { opts: cfg.opts, n: cfg.n, sl: slots(cfg.n), t: Array.from({ length: cfg.n }, () => [cfg.opts.quick ? 0 : -1, -1, -1, -1]), turn: rnd(cfg.n), phase: 'roll', die: 1, rid: 0, six: 0, cuts: Array(cfg.n).fill(0) } },
     actors(st) { return st.phase === 'roll' || st.phase === 'pick' ? [st.turn] : [] },
     apply(st, p, a) {
@@ -47,11 +47,11 @@
       };
       return { type: 'mv', k: movable(st, p).sort((a, b) => sc(b) - sc(a))[0] };
     },
-    view(st) { return { t: st.t, sl: st.sl, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, can: st.phase === 'pick' ? movable(st, st.turn) : [], over: st.phase === 'over', win: st.win, log: st.log, cuts: st.cuts, toasts: st.toasts } },
+    view(st) { return { goal: st.opts.goal || 4, t: st.t, sl: st.sl, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, can: st.phase === 'pick' ? movable(st, st.turn) : [], over: st.phase === 'over', win: st.win, log: st.log, cuts: st.cuts, toasts: st.toasts } },
     pad(v, mine) {
       const t = v.t[v.me], pick = mine && v.phase === 'pick';
       return {
-        sub: `${t.filter(x => x === 56).length}/4 ghar pahunchi${v.cuts[v.me] ? ` · ${v.cuts[v.me]} kaati` : ''}`, win: v.over ? v.names[v.win] : '', title: pick ? `${v.die} aaya. Kaunsi goti?` : '',
+        sub: `${t.filter(x => x === 56).length}/${v.goal} ghar pahunchi${v.cuts[v.me] ? ` · ${v.cuts[v.me]} kaati` : ''}`, win: v.over ? v.names[v.win] : '', title: pick ? `${v.die} aaya. Kaunsi goti?` : '',
         body: v.log ? `<p class="pdl">${v.log}</p>` : '',
         btns: `<div class="pdk">${t.map((x, j) => `<button style="--c:${PC[v.me]}" class="${pick && v.can.includes(j) ? 'on' : ''}" ${pick && v.can.includes(j) ? A({ type: 'mv', k: j }) : 'disabled'}><svg viewBox="0 0 40 52"><use href="#tok"/><text class="tkn" x="20" y="20">${j + 1}</text></svg><small>${x < 0 ? 'Ghar mein' : x === 56 ? 'Pahunch gayi' : `${56 - x} baaki`}</small></button>`).join('')}</div>${padDice(v, mine, [v.die], v.phase === 'rolled')}`
       };
@@ -77,7 +77,7 @@
       const nm = v.turn >= 0 ? esc(v.names[v.turn]) : '';
       boardView(v, ctx, {
         k: 'ludo', cls: 'framed', key: 'l' + k + v.n, static: stat, dyn,
-        players: v.t.map((T, p) => ({ turn: v.turn === p, sub: `${T.filter(x => x === 56).length}/4 ghar${v.cuts[p] ? ` · ${v.cuts[p]} cut` : ''}` })),
+        players: v.t.map((T, p) => ({ turn: v.turn === p, sub: `${T.filter(x => x === 56).length}/${v.goal} ghar${v.cuts[p] ? ` · ${v.cuts[p]} cut` : ''}` })),
         msg: v.over ? '' : v.log || (mine ? (v.phase === 'roll' ? (v.pass ? `${nm}, dice phenko` : 'Aapki baari') : v.phase === 'pick' ? 'Kaunsi goti chalni hai?' : v.phase === 'none' ? 'Koi chaal nahi' : '') : `${nm} ki baari`),
         bar: `<button class="rollb" ${mine && v.phase === 'roll' ? A({ type: 'roll' }) : 'disabled'} style="--c:${PC[Math.max(0, v.turn)]}">${diceHTML(v.die, roll, 40)}<span>${mine && v.phase === 'roll' ? 'Dice phenko' : v.phase === 'roll' ? '…' : v.die}</span></button>`,
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'Ghar pahunchi', 'Kaati'], v.names.map((n, p) => [esc(n), v.t[p].filter(x => x === 56).length, v.cuts[p]])), v.win === v.me || v.pass) : ''
@@ -89,40 +89,58 @@
   function step(st) {
     const p = st.turn, T = st.t[p]; T[st.mk]++; if (--st.left > 0) return;
     const x = T[st.mk]; let extra = st.die === 6;
-    if (x === 56) { extra = true; if (T.every(y => y === 56)) { st.win = p; st.phase = 'over'; return } }
+    if (x === 56) { extra = true; if (T.filter(y => y === 56).length >= (st.opts.goal || 4)) { st.win = p; st.phase = 'over'; return } }
     if (x <= 50) { const a = (st.sl[p] * 13 + x) % 52; if (!SAFE.includes(a)) st.t.forEach((O, q) => { if (q !== p) O.forEach((y, j) => { if (y >= 0 && y <= 50 && (st.sl[q] * 13 + y) % 52 === a) { O[j] = -1; st.cuts[p]++; extra = true; toastAll(st, `${st.names[p]} ne ${st.names[q]} ki goti kaat di!`) } }) }) }
     if (extra) st.phase = 'roll'; else nextL(st);
   }
 
   /* ================= SAANP SEEDHI ================= */
   const LAD = { 3: 24, 9: 31, 19: 42, 28: 76, 37: 56, 52: 73, 62: 83, 71: 92 }, SNK = { 26: 6, 39: 17, 48: 15, 55: 33, 66: 45, 79: 41, 88: 53, 95: 64, 98: 77 };
+  const GF = [7, 14, 22, 35, 44, 58, 68, 74, 85, 91];
+  const goes = (st, x) => x > 100 ? null : LAD[x] ? 'up' : SNK[x] ? 'down' : GF.includes(x) ? 'gift' : '';
+  const dieTip = (v, d) => { const x = v.pos[v.turn] + d, g = goes(v, x); return g === null ? 'Zyada hai' : x === 100 ? 'JEET!' : g === 'up' ? `Seedhi! ${LAD[x]} tak` : g === 'down' ? v.sh[v.turn] ? 'Saanp, par kavach hai' : `Saanp! ${SNK[x]} par` : g === 'gift' ? 'Tohfa!' : `Khaana ${x}` };
+  function gift(st) {
+    const p = st.turn, nm = st.names[p], F = st.pos.map((x, q) => q).filter(q => q !== p), top = F.slice().sort((a, b) => st.pos[b] - st.pos[a])[0], L = ['run', 'shield', 'again']; if (st.pos[top] > 6) L.push('push'); if (st.pos[top] > st.pos[p] + 4) L.push('swap', 'swap');
+    const g = L[rnd(L.length)]; let m;
+    if (g === 'run') { st.left = Math.min(5, 100 - st.pos[p]); m = `${nm} ko 5 kadam muft!` }
+    else if (g === 'shield') { st.sh[p] = 1; m = `${nm} ko kavach mila! Agla saanp kuch nahi karega` }
+    else if (g === 'again') { st.again = 1; m = `${nm} ko ek aur baari!` }
+    else if (g === 'push') { st.pos[top] = Math.max(1, st.pos[top] - 6); if (LAD[st.pos[top]] || SNK[st.pos[top]]) st.pos[top]++; m = `${nm} ne ${st.names[top]} ko peeche dhakel diya!` }
+    else { const x = st.pos[top]; st.pos[top] = st.pos[p]; st.pos[p] = x; m = `Adla-badli! ${nm} aur ${st.names[top]} ki jagah badal gayi` }
+    st.gm = m; toastAll(st, m); st.phase = g === 'run' ? 'move' : 'gifted';
+  }
   const xyS = n => { if (n < 1) return [-.1, 9.5]; const r = Math.floor((n - 1) / 10), c = (n - 1) % 10; return [(r % 2 ? 9 - c : c) + .5, 9.5 - r] };
+  const pickBtns = v => `<div class="dpk">${v.d.map(d => { const g = goes(v, v.pos[v.turn] + d); return `<button class="${g === 'up' || g === 'gift' ? 'ok' : g === 'down' && !v.sh[v.turn] ? 'no' : ''}" ${g === null ? 'disabled' : A({ type: 'die', x: d })}>${diceHTML(d, false, 46)}<b>${dieTip(v, d)}</b></button>` }).join('')}</div>`;
   registerGame({
     id: 'snakes', name: 'Saanp Seedhi', cat: 'board', tag: 'Seedhi chadho, saanp se bacho', players: { min: 2, max: 6, def: 3 }, botDelay: 450, pass: true,
-    rules: '<ul><li>Dice phenko aur 100 tak pahuncho.</li><li><b>Seedhi</b> ke neeche ruke toh upar, <b>saanp</b> ke muh par ruke toh neeche.</li><li>6 aane par ek aur baari. 100 ke liye bilkul sahi number chahiye.</li></ul>',
-    setup(cfg) { return { n: cfg.n, pos: Array(cfg.n).fill(0), turn: rnd(cfg.n), phase: 'roll', die: 1, rid: 0 } },
-    actors(st) { return st.phase === 'roll' ? [st.turn] : [] },
-    apply(st, p, a) { if (st.phase !== 'roll' || a.type !== 'roll') return 'Ruko'; st.die = 1 + rnd(6); st.rid++; st.phase = 'rolled'; return true },
+    opts: [{ k: 'dh', label: 'Mode', ch: [[1, 'Dhamaka (2 dice, tohfe)'], [0, 'Classic']], def: 1 }],
+    rules: '<ul><li>Dice phenko aur 100 tak pahuncho.</li><li><b>Dhamaka:</b> do dice aate hain, <b>ek chuno</b>. Dono same aaye toh ek aur baari. <b>Tohfe</b> wale khaane par kuch bhi ho sakta hai: 5 kadam, kavach, ek aur baari, kisi ko dhakka ya adla-badli!</li><li><b>Seedhi</b> ke neeche ruke toh upar, <b>saanp</b> ke muh par ruke toh neeche.</li><li>Classic mein 6 aane par ek aur baari. 100 ke liye bilkul sahi number chahiye.</li></ul>',
+    setup(cfg) { return { n: cfg.n, pos: Array(cfg.n).fill(0), turn: rnd(cfg.n), phase: 'roll', die: 1, rid: 0, dh: cfg.opts?.dh ? 1 : 0, d: [1, 2], sh: Array(cfg.n).fill(0) } },
+    actors(st) { return st.phase === 'roll' || st.phase === 'pick' ? [st.turn] : [] },
+    apply(st, p, a) { if (st.phase === 'pick') { if (a.type !== 'die' || !st.d.includes(a.x) || st.pos[p] + a.x > 100) return 'Doosra dice chuno'; st.die = st.left = a.x; st.phase = 'move'; return true } if (st.phase !== 'roll' || a.type !== 'roll') return 'Ruko'; st.gm = ''; if (st.dh) { st.d = [1 + rnd(6), 1 + rnd(6)]; st.again = st.d[0] === st.d[1] ? 1 : 0; st.gifted = 0 } st.die = 1 + rnd(6); st.rid++; st.phase = 'rolled'; return true },
     auto(st) {
-      const end = st => { if (st.pos[st.turn] === 100) { st.phase = 'over'; st.win = st.turn; return } if (st.die !== 6) st.turn = (st.turn + 1) % st.n; st.phase = 'roll' };
-      if (st.phase === 'rolled') return { delay: 780, run(st) { if (st.pos[st.turn] + st.die > 100) { st.phase = 'roll'; if (st.die !== 6) st.turn = (st.turn + 1) % st.n } else { st.left = st.die; st.phase = 'move' } } };
+      const end = st => { if (st.pos[st.turn] === 100) { st.phase = 'over'; st.win = st.turn; return } if (st.dh ? !st.again : st.die !== 6) st.turn = (st.turn + 1) % st.n; st.phase = 'roll' };
+      if (st.phase === 'rolled') return { delay: 780, run(st) { if (st.dh) { const F = st.d.filter(x => st.pos[st.turn] + x <= 100); if (!F.length) end(st); else if (F[0] === F[F.length - 1]) { st.die = st.left = F[0]; st.phase = 'move' } else st.phase = 'pick'; return } if (st.pos[st.turn] + st.die > 100) { st.phase = 'roll'; if (st.die !== 6) st.turn = (st.turn + 1) % st.n } else { st.left = st.die; st.phase = 'move' } } };
       if (st.phase === 'move') return { delay: 170, run(st) { st.pos[st.turn]++; if (--st.left <= 0) st.phase = 'land' } };
-      if (st.phase === 'land') return { delay: 380, run(st) { const x = st.pos[st.turn], y = LAD[x] || SNK[x]; if (y) { st.pos[st.turn] = y; st.ev = y > x ? 'up' : 'down'; st.phase = 'slid' } else end(st) } };
+      if (st.phase === 'land') return { delay: 380, run(st) { const x = st.pos[st.turn], y = LAD[x] || SNK[x]; if (y < x && st.sh[st.turn]) { st.sh[st.turn] = 0; toastAll(st, `Kavach ne ${st.names[st.turn]} ko saanp se bacha liya!`); end(st); return } if (st.dh && !y && !st.gifted && GF.includes(x)) { st.gifted = 1; gift(st); return } if (y) { st.pos[st.turn] = y; st.ev = y > x ? 'up' : 'down'; st.phase = 'slid' } else end(st) } };
+      if (st.phase === 'gifted') return { delay: 1100, run: end };
       if (st.phase === 'slid') return { delay: 650, run(st) { st.ev = null; end(st) } };
       return null;
     },
-    bot() { return { type: 'roll' } },
-    view(st) { return { pos: st.pos, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, ev: st.ev, over: st.phase === 'over', win: st.win } },
+    bot(st, p) { if (st.phase === 'roll') return { type: 'roll' }; const v = x => { const y = st.pos[p] + x, g = goes(st, y); return g === null ? -99 : (LAD[y] || (st.sh[p] ? y : SNK[y]) || y) + (g === 'gift' ? 6 : 0) + (y === 100 ? 99 : 0) }; return { type: 'die', x: st.d.slice().sort((a, b) => v(b) - v(a))[0] } },
+    view(st) { return { dh: st.dh, d: st.d, sh: st.sh, gm: st.gm, toasts: st.toasts, pos: st.pos, turn: st.phase === 'over' ? -1 : st.turn, phase: st.phase, die: st.die, rid: st.rid, ev: st.ev, over: st.phase === 'over', win: st.win } },
     pad(v, mine) {
       const x = v.pos[v.me];
-      return { sub: x ? `Khaana ${x} · ${100 - x} baaki` : 'Shuruaat', win: v.over ? v.names[v.win] : '', body: v.ev && v.turn >= 0 ? `<p class="pdl">${v.ev === 'up' ? 'Seedhi mil gayi!' : 'Saanp ne kaat liya!'}</p>` : '', btns: padDice(v, mine, [v.die], v.phase === 'rolled') };
+      const pk = mine && v.phase === 'pick';
+      return { sub: (x ? `Khaana ${x} · ${100 - x} baaki` : 'Shuruaat') + (v.sh[v.me] ? ' · kavach' : ''), title: pk ? 'Kaunsa dice chaloge?' : '', win: v.over ? v.names[v.win] : '', body: v.gm ? `<p class="pdl">${esc(v.gm)}</p>` : v.ev && v.turn >= 0 ? `<p class="pdl">${v.ev === 'up' ? 'Seedhi mil gayi!' : 'Saanp ne kaat liya!'}</p>` : '', btns: pk ? pickBtns(v) : padDice(v, mine, v.dh ? v.d : [v.die], v.phase === 'rolled') };
     },
     render(v, ctx) {
-      const pv = ctx.prev, mine = v.turn === v.me;
-      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (v.die === 6) sfx('six', { d: .68 }) } else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'climb' : 'hiss'); else if (pv.pos + '' !== v.pos + '') sfx('step', { r: .94 + (v.pos[v.turn] || 0) % 6 * .045 }) }
+      const pv = ctx.prev, mine = v.turn === v.me; showToasts(v); if (pv && v.gm && v.gm !== pv.gm) sfx('kismat');
+      if (pv) { if (pv.rid !== v.rid) { sfx('dice'); if (!v.dh && v.die === 6) sfx('six', { d: .68 }) } else if (v.ev && !pv.ev) sfx(v.ev === 'up' ? 'climb' : 'hiss'); else if (pv.pos + '' !== v.pos + '') sfx('step', { r: .94 + (v.pos[v.turn] || 0) % 6 * .045 }) }
       const stat = () => {
         const C = ['#fff3d6', '#ffd99a', '#d9f2e3', '#cfe4ff', '#ffd9de']; let s = '';
         for (let n = 1; n <= 100; n++) { const [x, y] = xyS(n); s += `<rect x="${x - .5}" y="${y - .5}" width="1" height="1" fill="${n === 100 ? '#ffc83d' : C[(n * 3 + Math.floor((n - 1) / 10)) % 5]}"/><path d="M${x - .47} ${y + .47}V${y - .47}H${x + .47}" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width=".05"/><path d="M${x + .48} ${y - .48}V${y + .48}H${x - .48}" fill="none" stroke="#000" stroke-opacity=".13" stroke-width=".04"/><text x="${x - .43}" y="${y - .2}" font-size=".25" font-weight="700" fill="#4a3f6b">${n}</text>` }
+        if (v.dh) GF.forEach(n => { const [x, y] = xyS(n); s += `<g transform="translate(${x - .3} ${y - .24}) scale(.0128)"><rect x="6" y="20" width="36" height="23" rx="4" fill="#e0559a"/><rect x="3" y="13" width="42" height="10" rx="3.500" fill="#f07ab4"/><rect x="20" y="13" width="8" height="30" fill="#ffd34d"/><path d="M24 13c-9 0-12-10-5-10 4 0 5 6 5 10zm0 0c9 0 12-10 5-10-4 0-5 6-5 10z" fill="#ffd34d" stroke="#c98200" stroke-width="1.500"/></g>` });
         for (const a in LAD) { const [x1, y1] = xyS(+a), [x2, y2] = xyS(LAD[a]), L = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / L * .19, ny = (x2 - x1) / L * .19, k = Math.round(L / .42); s += `<g stroke-linecap="round"><path d="M${x1 + nx} ${y1 + ny}L${x2 + nx} ${y2 + ny}M${x1 - nx} ${y1 - ny}L${x2 - nx} ${y2 - ny}" stroke="#6b3a14" stroke-width=".13"/>${Array.from({ length: k }, (_, i) => { const t = (i + .5) / k, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t; return `<path d="M${x + nx} ${y + ny}L${x - nx} ${y - ny}" stroke="#c98a45" stroke-width=".09"/>` }).join('')}</g>` }
         const SC = [['#2f9e5b', '#c9f29a'], ['#c0304a', '#ffc3a0'], ['#6b3fb8', '#e0c8ff'], ['#d9731a', '#ffe08a'], ['#1f7fa8', '#b8f0ff']]; let i = 0;
         for (const a in SNK) {
@@ -137,9 +155,9 @@
       const W = 10.44, dyn = v.pos.map((n, p) => { const g = v.pos.map((x, q) => x === n ? q : -1).filter(q => q >= 0), i = g.indexOf(p), k = g.length; let [x, y] = xyS(n); if (n < 1) { x = .3 + p * .42; y = 9.72 } else if (k > 1) { x += (i - (k - 1) / 2) * .26 } const z = n < 1 ? .55 : .72; return `<svg class="tok" data-id="s${p}" style="--c:${PC[p]};width:${z / W * 100}%;height:${z * 1.3 / W * 100}%;left:${(x + .22 - z / 2) / W * 100}%;top:${(y + .3 - z) / W * 100}%;z-index:${p === v.turn ? 9 : p}"><use href="#tok"/></svg>` }).join('');
       const nm = v.turn >= 0 ? esc(v.names[v.turn]) : '';
       boardView(v, ctx, {
-        k: 'snakes', cls: 'framed', key: 's', static: stat, dyn, players: v.pos.map((x, p) => ({ turn: v.turn === p, sub: x ? 'Khaana ' + x : 'Shuruaat' })),
-        msg: v.over ? '' : v.ev === 'up' ? 'Seedhi mil gayi!' : v.ev === 'down' ? 'Saanp ne kaat liya!' : mine ? (v.phase === 'roll' ? (v.pass ? nm + ', dice phenko' : 'Aapki baari') : '') : nm + ' ki baari',
-        bar: `<button class="rollb" ${mine && v.phase === 'roll' ? A({ type: 'roll' }) : 'disabled'} style="--c:${PC[Math.max(0, v.turn)]}">${diceHTML(v.die, v.phase === 'rolled', 40)}<span>${mine && v.phase === 'roll' ? 'Dice phenko' : v.phase === 'roll' ? '…' : v.die}</span></button>`,
+        k: 'snakes', cls: 'framed', key: 's' + v.dh, static: stat, dyn, players: v.pos.map((x, p) => ({ turn: v.turn === p, sub: (x ? 'Khaana ' + x : 'Shuruaat') + (v.sh[p] ? '<i class="bf g">Kavach</i>' : '') })),
+        msg: v.over ? '' : v.phase === 'pick' ? (mine ? 'Kaunsa dice chaloge?' : nm + ' dice chun raha hai') : v.ev === 'up' ? 'Seedhi mil gayi!' : v.ev === 'down' ? 'Saanp ne kaat liya!' : mine ? (v.phase === 'roll' ? (v.pass ? nm + ', dice phenko' : 'Aapki baari') : '') : nm + ' ki baari',
+        bar: v.phase === 'pick' && mine ? pickBtns(v) : `<button class="rollb" ${mine && v.phase === 'roll' ? A({ type: 'roll' }) : 'disabled'} style="--c:${PC[Math.max(0, v.turn)]}">${(v.dh ? v.d : [v.die]).map(d => diceHTML(d, v.phase === 'rolled', 40)).join('')}<span>${mine && v.phase === 'roll' ? 'Dice phenko' : v.phase === 'roll' ? '…' : v.dh ? '' : v.die}</span></button>`,
         overlay: v.over ? winOverlay(v, ctx, `${esc(v.names[v.win])} jeeta!`, scoreTable(['Player', 'Khaana'], v.names.map((n, p) => [esc(n), v.pos[p]])), v.win === v.me || v.pass) : ''
       });
     }
