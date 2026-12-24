@@ -12,6 +12,7 @@
     if (P && P.openUrl) P.openUrl({ url }).catch(() => { location.href = url }); else window.open(url, '_blank');
   }
   async function latest() {
+    const P = updater(); if (P) try { const r = await P.latest(); return { n: r.n, url: r.url, size: -1 } } catch (e) { }
     const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();

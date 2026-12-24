@@ -56,6 +56,33 @@ public class NeonUpdatePlugin extends Plugin {
         notifyListeners("updState", j);
     }
 
+    /** Newest build number, read from where /releases/latest points: GitHub's API allows only 60 asks an hour per network. */
+    @PluginMethod
+    public void latest(PluginCall call) {
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(FROM + "latest").openConnection();
+                c.setInstanceFollowRedirects(false);
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(10000);
+                c.setRequestProperty("User-Agent", "NeonArcade-updater");
+                String to = c.getHeaderField("Location");
+                String tag = to == null ? "" : to.substring(to.lastIndexOf('/') + 1);
+                int n = tag.matches("apk-\\d+") ? Integer.parseInt(tag.substring(4)) : 0;
+                if (n == 0) throw new IOException("no release found");
+                JSObject r = new JSObject();
+                r.put("n", n);
+                r.put("url", FROM + "download/" + tag + "/NeonArcade.apk");
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject(e.getMessage());
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }, "neon-latest").start();
+    }
+
     @PluginMethod
     public void canInstall(PluginCall call) {
         JSObject r = new JSObject();

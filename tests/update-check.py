@@ -19,7 +19,7 @@ def tap(pat, wait=60):
         p = find(pat)
         if p: sh('shell', 'input', 'tap', *map(str, p)); print('tapped', pat, p, flush=True); return True
         time.sleep(1)
-    shot('missing'); print('visible:', re.findall(r' text="([^"]+)"', ui())); sys.exit(f'{pat!r} never showed up')
+    shot('missing'); print(sh('logcat', '-d', '-s', 'Capacitor/Console:V', 'Capacitor/Plugin:V', 'chromium:V')[-3000:]); print('visible:', re.findall(r' text="([^"]+)"', ui())); sys.exit(f'{pat!r} never showed up')
 subprocess.run('sudo apt-get install -y -q imagemagick >/dev/null 2>&1', shell=True)
 print(sh('install', sys.argv[1]).strip()); old = ver(); print('installed build', old)
 sh('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sleep(8)
