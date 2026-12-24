@@ -27,7 +27,7 @@
     U = C.registerPlugin('NeonUpdate');
     U.addListener('updProgress', e => { if (busy) show(`Download ho raha hai, <b>${e.pct}%</b>`, null, e.pct) });
     U.addListener('updState', e => {
-      if (e.s === 'installing') { show('Jo screen khule us par <b>Update</b> dabao', null, 100); return }
+      if (e.s === 'installing') { busy = false; show('Jo box khule usme <b>Update</b> dabao', 'Dobara', 100); return } // Dobara: a tap beside the box closes it without a word
       busy = false; if (e.s === 'cancelled') show('Update ruk gaya', 'Dobara'); else show('Update nahi hua. Net check karke dobara karo', 'Dobara');
     });
     document.addEventListener('visibilitychange', async () => { // back from the "install unknown apps" switch

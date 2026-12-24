@@ -9,14 +9,15 @@ def shot(name):
     global n; n += 1; open('s.png', 'wb').write(sh('exec-out', 'screencap', '-p', raw=True))
     subprocess.run('convert s.png -resize 300x -quality 60 s.jpg', shell=True); print('SHOT', f'{n}_{name}', base64.b64encode(open('s.jpg', 'rb').read()).decode(), flush=True)
 def ui(): sh('shell', 'uiautomator', 'dump', '/sdcard/u.xml'); return sh('shell', 'cat', '/sdcard/u.xml')
-def find(pat):
+def find(pat, cls=''):
     for m in re.finditer(r'<node [^>]*>', ui()):
         t = re.search(r' text="([^"]*)"', m[0]); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m[0])
+        if cls and cls not in m[0]: continue
         if t and b and re.fullmatch(pat, t[1], re.I): x1, y1, x2, y2 = map(int, b.groups()); return (x1 + x2) // 2, (y1 + y2) // 2
-def tap(pat, wait=60):
+def tap(pat, wait=60, cls=''):
     end = time.time() + wait
     while time.time() < end:
-        p = find(pat)
+        p = find(pat, cls)
         if p: sh('shell', 'input', 'tap', *map(str, p)); print('tapped', pat, p, flush=True); return True
         time.sleep(1)
     shot('missing'); print(sh('logcat', '-d', '-s', 'Capacitor/Console:V', 'Capacitor/Plugin:V', 'chromium:V')[-3000:]); print('visible:', re.findall(r' text="([^"]+)"', ui())); sys.exit(f'{pat!r} never showed up')
@@ -26,7 +27,12 @@ sh('shell', 'am', 'start', '-n', PKG + '/.MainActivity'); time.sleep(8)
 p = find('Update'); shot('banner'); tap('Update'); time.sleep(4); shot('after_update_tap')
 # first time: Android's "install unknown apps" switch, then back into the app
 tap('Allow from this source', 20); time.sleep(1); shot('switch'); sh('shell', 'input', 'keyevent', 'BACK'); time.sleep(2); shot('downloading')
-tap('Update', 120); print('confirmed by the system screen'); time.sleep(3); shot('installing')
+def system_box(): # Android's own box, not our bar
+    end = time.time() + 120
+    while time.time() < end and not find('Do you want to update this app.*'): time.sleep(1)
+    shot('system_box')
+system_box(); sh('shell', 'input', 'tap', '540', '300'); time.sleep(2); shot('closed_by_mistake')   # a tap beside the box closes it
+tap('Dobara', 20); system_box(); tap('Update', 20, 'packageinstaller'); print('confirmed by the system screen'); time.sleep(3); shot('installing')
 end = time.time() + 90
 while time.time() < end and ver() == old: time.sleep(2)
 new = ver(); print('build now', new)
