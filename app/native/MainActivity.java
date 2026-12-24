@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(NeonLanPlugin.class);
+        registerPlugin(NeonUpdatePlugin.class);
         super.onCreate(savedInstanceState);
 
         // Draw edge-to-edge on every Android version, then pad the content so nothing
