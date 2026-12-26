@@ -424,3 +424,8 @@ body:has(.pad) #toast{bottom:auto;top:66px}
 .cd3-grid small{display:block;font:700 10px/1 Inter,sans-serif;letter-spacing:.1em;color:#a0adf0;margin-bottom:4px}
 .cd3-grid b{font:800 18px/1 var(--disp);color:#fff}
 @media (max-width:540px){.bw3-pl span{max-width:54px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cd3-tbtn{width:54px;height:54px}.cd3-tnitro{width:74px;height:74px}}
+
+/* ===== TV performance: kill GPU-killing backdrop-filter blur over live WebGL canvas ===== */
+body.tv .bw3-pl,body.tv .bw3-scb,body.tv .cd3-hl,body.tv .cd3-spd,body.tv .cd3-pause,body.tv .cd3-tbtn,body.tv .cd3-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgba(11,7,32,.88)!important}
+body.tv .cd3-touch{display:none!important}
+.bw3-cv,.cd3-cv{will-change:transform;transform:translateZ(0)}

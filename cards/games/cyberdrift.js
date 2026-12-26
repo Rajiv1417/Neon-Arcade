@@ -118,31 +118,29 @@
     });
   }
 
-  function buildPlayerCar(T, theme) {
+  function buildPlayerCar(T, theme, tv) {
     const g = new T.Group();
-    const bodyMat = new T.MeshStandardMaterial({ color: theme.body, roughness: 0.16, metalness: 0.85 });
+    const bodyMat = tv
+      ? new T.MeshLambertMaterial({ color: theme.body, emissive: '#090d1a' })
+      : new T.MeshPhongMaterial({ color: theme.body, shininess: 90, specular: '#5588aa' });
     const accentMat = new T.MeshBasicMaterial({ color: theme.accent });
-    const glassMat = new T.MeshStandardMaterial({ color: '#060a18', roughness: 0.08, metalness: 0.95, emissive: '#071a33', emissiveIntensity: 0.4 });
+    const glassMat = new T.MeshBasicMaterial({ color: '#0b1630' });
     const tailMat = new T.MeshBasicMaterial({ color: '#ff1f4a' });
     const headMat = new T.MeshBasicMaterial({ color: '#e6ffff' });
 
-    // Lower sleek chassis
     const base = new T.Mesh(new T.BoxGeometry(1.78, 0.36, 3.85), bodyMat);
     base.position.set(0, 0.42, 0);
     g.add(base);
 
-    // Tapered upper aero nose / hood
     const hood = new T.Mesh(new T.BoxGeometry(1.56, 0.24, 1.55), bodyMat);
     hood.position.set(0, 0.62, -0.82);
     hood.rotation.x = 0.08;
     g.add(hood);
 
-    // Glass cockpit canopy
     const canopy = new T.Mesh(new T.BoxGeometry(1.32, 0.38, 1.55), glassMat);
     canopy.position.set(0, 0.82, 0.18);
     g.add(canopy);
 
-    // Rear deck & cyber spoiler
     const spoilerBar = new T.Mesh(new T.BoxGeometry(1.86, 0.07, 0.38), bodyMat);
     spoilerBar.position.set(0, 0.96, 1.66);
     g.add(spoilerBar);
@@ -155,7 +153,6 @@
       g.add(strut);
     });
 
-    // Side neon skirts + hood stripe
     [-0.90, 0.90].forEach(x => {
       const skirt = new T.Mesh(new T.BoxGeometry(0.05, 0.07, 3.25), accentMat);
       skirt.position.set(x, 0.28, 0);
@@ -165,44 +162,55 @@
     centerStripe.position.set(0, 0.745, -0.2);
     g.add(centerStripe);
 
-    // Underglow pool on wet road
     const underGlow = new T.Mesh(
-      new T.PlaneGeometry(2.6, 4.7),
+      new T.PlaneGeometry(2.5, 4.4),
       new T.MeshBasicMaterial({
-        map: N3D.glowTex(theme.accent, theme.accent + '66', 'rgba(0,0,0,0)'),
-        transparent: true, opacity: 0.78, blending: T.AdditiveBlending, depthWrite: false
+        map: N3D.glowTex(theme.accent, theme.accent + '55', 'rgba(0,0,0,0)'),
+        transparent: true, opacity: 0.48, blending: T.AdditiveBlending, depthWrite: false
       })
     );
     underGlow.rotation.x = -Math.PI / 2;
     underGlow.position.set(0, 0.03, 0);
     g.add(underGlow);
 
-    // Taillight bar
     const tail = new T.Mesh(new T.BoxGeometry(1.66, 0.11, 0.08), tailMat);
     tail.position.set(0, 0.56, 1.93);
     g.add(tail);
 
-    // Headlights + volumetric additive road cones
-    const beamMat = new T.MeshBasicMaterial({
-      color: '#a8f8ff', transparent: true, opacity: 0.11,
-      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide
-    });
+    // Headlights: flat ground glow pool on TV (avoids costly DoubleSide cone overdraw)
     [-0.6, 0.6].forEach(x => {
       const hl = new T.Mesh(new T.BoxGeometry(0.38, 0.09, 0.08), headMat);
       hl.position.set(x, 0.48, -1.94);
       g.add(hl);
-
-      const beam = new T.Mesh(new T.ConeGeometry(1.65, 11.5, 14, 1, true), beamMat);
-      beam.rotation.x = Math.PI / 2;
-      beam.position.set(x * 1.1, 0.28, -7.6);
-      g.add(beam);
     });
+    if (tv) {
+      const pool = new T.Mesh(
+        new T.PlaneGeometry(3.4, 9.5),
+        new T.MeshBasicMaterial({
+          map: N3D.glowTex('rgba(200,250,255,0.5)', 'rgba(120,235,255,0.18)', 'rgba(0,0,0,0)'),
+          transparent: true, blending: T.AdditiveBlending, depthWrite: false
+        })
+      );
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(0, 0.035, -6.5);
+      g.add(pool);
+    } else {
+      const beamMat = new T.MeshBasicMaterial({
+        color: '#a8f8ff', transparent: true, opacity: 0.11,
+        blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide
+      });
+      [-0.6, 0.6].forEach(x => {
+        const beam = new T.Mesh(new T.ConeGeometry(1.65, 11.5, 12, 1, true), beamMat);
+        beam.rotation.x = Math.PI / 2;
+        beam.position.set(x * 1.1, 0.28, -7.6);
+        g.add(beam);
+      });
+    }
 
-    // Wheels with glowing neon rims
     const wheels = [];
-    const tireGeo = new T.CylinderGeometry(0.34, 0.34, 0.28, 16);
-    const tireMat = new T.MeshStandardMaterial({ color: '#0c0d14', roughness: 0.75 });
-    const rimGeo = new T.TorusGeometry(0.22, 0.035, 8, 16);
+    const tireGeo = new T.CylinderGeometry(0.34, 0.34, 0.28, tv ? 10 : 14);
+    const tireMat = new T.MeshBasicMaterial({ color: '#0c0d14' });
+    const rimGeo = new T.TorusGeometry(0.22, 0.035, 6, tv ? 10 : 14);
     [[-0.92, -1.16], [0.92, -1.16], [-0.94, 1.18], [0.94, 1.18]].forEach(([x, z]) => {
       const wg = new T.Group();
       const tire = new T.Mesh(tireGeo, tireMat);
@@ -216,14 +224,14 @@
       wheels.push(wg);
     });
 
-    // Twin Nitro exhaust plasma flames
     const flames = [];
     const flameMat = new T.MeshBasicMaterial({
       color: theme.flame, transparent: true, opacity: 0.9,
       blending: T.AdditiveBlending, depthWrite: false
     });
+    const flameGeo = new T.ConeGeometry(0.16, 1.7, tv ? 6 : 10);
     [-0.42, 0.42].forEach(x => {
-      const f = new T.Mesh(new T.ConeGeometry(0.16, 1.7, 10), flameMat);
+      const f = new T.Mesh(flameGeo, flameMat);
       f.rotation.x = Math.PI / 2;
       f.position.set(x, 0.36, 2.75);
       f.visible = false;
@@ -235,59 +243,58 @@
     return g;
   }
 
-  function buildTrafficCar(T, kind) {
+  function makeTrafficCache(T) {
+    return {
+      truckBody: new T.MeshLambertMaterial({ color: '#1e2240' }),
+      carBody: new T.MeshLambertMaterial({ color: '#18142e' }),
+      glass: new T.MeshBasicMaterial({ color: '#080c1b' }),
+      tail: new T.MeshBasicMaterial({ color: '#ff2442' }),
+      shadow: new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.48, depthWrite: false }),
+      shadowGeo: new T.PlaneGeometry(2.3, 4.8),
+      trims: ['#ff2d95', '#ff9f1c', '#7c3aed', '#38bdf8', '#f43f5e', '#a3e635'].map(c => new T.MeshBasicMaterial({ color: c })),
+      tBox: new T.BoxGeometry(2.05, 1.7, 5.2),
+      tCab: new T.BoxGeometry(1.98, 0.95, 1.4),
+      tStr: new T.BoxGeometry(2.1, 0.12, 5.0),
+      tTl: new T.BoxGeometry(1.88, 0.16, 0.08),
+      iBase: new T.BoxGeometry(1.66, 0.36, 3.6),
+      iTop: new T.BoxGeometry(1.24, 0.34, 1.5),
+      iNeon: new T.BoxGeometry(1.72, 0.06, 3.4),
+      iTl: new T.BoxGeometry(1.56, 0.12, 0.08),
+      sBase: new T.BoxGeometry(1.76, 0.46, 3.9),
+      sCab: new T.BoxGeometry(1.48, 0.42, 1.85),
+      sStr: new T.BoxGeometry(1.82, 0.07, 3.6),
+      sTl: new T.BoxGeometry(1.68, 0.14, 0.08)
+    };
+  }
+
+  function buildTrafficCar(T, kind, cache) {
     const g = new T.Group();
-    const palettes = ['#ff2d95', '#ff9f1c', '#7c3aed', '#38bdf8', '#f43f5e', '#a3e635'];
-    const c = palettes[Math.floor(Math.random() * palettes.length)];
-    const bodyMat = new T.MeshStandardMaterial({ color: kind === 1 ? '#1e2240' : '#18142e', roughness: 0.25, metalness: 0.72 });
-    const trimMat = new T.MeshBasicMaterial({ color: c });
+    const trimMat = cache.trims[Math.floor(Math.random() * cache.trims.length)];
 
     if (kind === 1) {
-      // Heavy Cyber Truck
-      const box = new T.Mesh(new T.BoxGeometry(2.05, 1.7, 5.2), bodyMat);
-      box.position.y = 1.15;
-      const cab = new T.Mesh(new T.BoxGeometry(1.98, 0.95, 1.4), new T.MeshStandardMaterial({ color: '#0d1022', roughness: 0.15, metalness: 0.9 }));
-      cab.position.set(0, 0.9, -2.5);
-      const stripe = new T.Mesh(new T.BoxGeometry(2.1, 0.12, 5.0), trimMat);
-      stripe.position.set(0, 1.55, 0);
-      const tl = new T.Mesh(new T.BoxGeometry(1.88, 0.16, 0.08), new T.MeshBasicMaterial({ color: '#ff2442' }));
-      tl.position.set(0, 0.65, 2.62);
+      const box = new T.Mesh(cache.tBox, cache.truckBody); box.position.y = 1.15;
+      const cab = new T.Mesh(cache.tCab, cache.glass); cab.position.set(0, 0.9, -2.5);
+      const stripe = new T.Mesh(cache.tStr, trimMat); stripe.position.set(0, 1.55, 0);
+      const tl = new T.Mesh(cache.tTl, cache.tail); tl.position.set(0, 0.65, 2.62);
       g.add(box, cab, stripe, tl);
-      g.userData.halfW = 1.02;
-      g.userData.halfL = 2.9;
+      g.userData.halfW = 1.02; g.userData.halfL = 2.9;
     } else if (kind === 2) {
-      // Fast Neon Interceptor
-      const base = new T.Mesh(new T.BoxGeometry(1.66, 0.36, 3.6), bodyMat);
-      base.position.y = 0.4;
-      const top = new T.Mesh(new T.BoxGeometry(1.24, 0.34, 1.5), new T.MeshStandardMaterial({ color: '#050814', roughness: 0.08, metalness: 0.95 }));
-      top.position.set(0, 0.72, 0.1);
-      const neon = new T.Mesh(new T.BoxGeometry(1.72, 0.06, 3.4), trimMat);
-      neon.position.y = 0.25;
-      const tl = new T.Mesh(new T.BoxGeometry(1.56, 0.12, 0.08), new T.MeshBasicMaterial({ color: '#ff2442' }));
-      tl.position.set(0, 0.52, 1.82);
+      const base = new T.Mesh(cache.iBase, cache.carBody); base.position.y = 0.4;
+      const top = new T.Mesh(cache.iTop, cache.glass); top.position.set(0, 0.72, 0.1);
+      const neon = new T.Mesh(cache.iNeon, trimMat); neon.position.y = 0.25;
+      const tl = new T.Mesh(cache.iTl, cache.tail); tl.position.set(0, 0.52, 1.82);
       g.add(base, top, neon, tl);
-      g.userData.halfW = 0.84;
-      g.userData.halfL = 1.9;
+      g.userData.halfW = 0.84; g.userData.halfL = 1.9;
     } else {
-      // Cyber Sedan
-      const base = new T.Mesh(new T.BoxGeometry(1.76, 0.46, 3.9), bodyMat);
-      base.position.y = 0.48;
-      const cabin = new T.Mesh(new T.BoxGeometry(1.48, 0.42, 1.85), new T.MeshStandardMaterial({ color: '#0a0e1f', roughness: 0.1, metalness: 0.9 }));
-      cabin.position.set(0, 0.88, 0.15);
-      const strip = new T.Mesh(new T.BoxGeometry(1.82, 0.07, 3.6), trimMat);
-      strip.position.y = 0.36;
-      const tl = new T.Mesh(new T.BoxGeometry(1.68, 0.14, 0.08), new T.MeshBasicMaterial({ color: '#ff2442' }));
-      tl.position.set(0, 0.58, 1.96);
+      const base = new T.Mesh(cache.sBase, cache.carBody); base.position.y = 0.48;
+      const cabin = new T.Mesh(cache.sCab, cache.glass); cabin.position.set(0, 0.88, 0.15);
+      const strip = new T.Mesh(cache.sStr, trimMat); strip.position.y = 0.36;
+      const tl = new T.Mesh(cache.sTl, cache.tail); tl.position.set(0, 0.58, 1.96);
       g.add(base, cabin, strip, tl);
-      g.userData.halfW = 0.88;
-      g.userData.halfL = 2.0;
+      g.userData.halfW = 0.88; g.userData.halfL = 2.0;
     }
 
-    // Soft dark ground shadow under each traffic car
-    const sh = new T.Mesh(
-      new T.PlaneGeometry(2.3, 4.8),
-      new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.52, depthWrite: false })
-    );
+    const sh = new T.Mesh(cache.shadowGeo, cache.shadow);
     sh.rotation.x = -Math.PI / 2;
     sh.position.y = 0.025;
     g.add(sh);
@@ -296,23 +303,25 @@
 
   function init3D(canvas, container, ui) {
     const T = window.THREE;
-    const renderer = N3D.createRenderer(canvas, { exposure: 1.25, maxDpr: 2 });
+    const renderer = N3D.createRenderer(canvas, { exposure: 1.25, maxDpr: 1.5 });
+    const tv = renderer._tv;
+    const scaler = N3D.createScaler(renderer);
+    const trafficCache = makeTrafficCache(T);
     const scene = new T.Scene();
     scene.background = new T.Color('#090421');
-    scene.fog = new T.FogExp2('#0e062c', 0.0115);
+    scene.fog = new T.FogExp2('#0e062c', tv ? 0.0135 : 0.0115);
 
-    const camera = new T.PerspectiveCamera(62, 1, 0.1, 320);
+    const camera = new T.PerspectiveCamera(62, 1, 0.1, tv ? 260 : 320);
     camera.position.set(0, 3.4, 8.2);
     camera.lookAt(0, 1.1, -18);
 
-    // Lights
-    scene.add(new T.AmbientLight('#4e2a84', 1.15));
-    scene.add(new T.HemisphereLight('#00e5ff', '#ff2d95', 0.95));
-    const dir = new T.DirectionalLight('#ffb8ec', 0.95);
+    // Lightweight lights (Hemisphere + Directional only)
+    scene.add(new T.HemisphereLight('#00e5ff', '#ff2d95', 1.25));
+    const dir = new T.DirectionalLight('#ffb8ec', 0.9);
     dir.position.set(0, 16, -40);
     scene.add(dir);
 
-    // Giant Retrowave Horizon Sun + Glow
+    // Giant Retrowave Horizon Sun (+ halo glow only off-TV to save massive overdraw)
     const sunTex = makeSunTex();
     const sun = new T.Mesh(
       new T.PlaneGeometry(88, 88),
@@ -320,36 +329,37 @@
     );
     sun.position.set(0, 22, -210);
     scene.add(sun);
-
-    const sunGlow = new T.Sprite(new T.SpriteMaterial({
-      map: N3D.glowTex('#ff9be5', 'rgba(255,45,149,0.4)', 'rgba(124,58,237,0)'),
-      transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false
-    }));
-    sunGlow.scale.set(165, 130, 1);
-    sunGlow.position.set(0, 20, -215);
-    scene.add(sunGlow);
+    if (!tv) {
+      const sunGlow = new T.Sprite(new T.SpriteMaterial({
+        map: N3D.glowTex('#ff9be5', 'rgba(255,45,149,0.4)', 'rgba(124,58,237,0)'),
+        transparent: true, blending: T.AdditiveBlending, depthWrite: false, fog: false
+      }));
+      sunGlow.scale.set(165, 130, 1);
+      sunGlow.position.set(0, 20, -215);
+      scene.add(sunGlow);
+    }
 
     // Distant Purple Horizon Grid Floor (outside road)
-    const gridHelper = new T.GridHelper(320, 48, '#ff2d95', '#3b157a');
+    const gridHelper = new T.GridHelper(320, tv ? 24 : 44, '#ff2d95', '#3b157a');
     gridHelper.position.set(0, -0.05, -75);
     scene.add(gridHelper);
 
-    // Wet glossy asphalt highway
+    // Wet glossy asphalt highway (Phong on desktop/phone, Basic/Lambert fast path on TV)
     const roadTex = makeAsphaltTex();
     const road = new T.Mesh(
       new T.PlaneGeometry(ROAD_W, ROAD_LEN),
-      new T.MeshStandardMaterial({ map: roadTex, roughness: 0.12, metalness: 0.65 })
+      tv
+        ? new T.MeshBasicMaterial({ map: roadTex })
+        : new T.MeshPhongMaterial({ map: roadTex, shininess: 85, specular: '#4466aa' })
     );
     road.rotation.x = -Math.PI / 2;
     road.position.set(0, 0, -ROAD_LEN / 2 + 22);
     scene.add(road);
 
-    // Side concrete guardrails with neon LED tubes
+    // Side guardrails with neon LED tubes
+    const railMat = new T.MeshBasicMaterial({ color: '#14112c' });
     [-1, 1].forEach(s => {
-      const rail = new T.Mesh(
-        new T.BoxGeometry(0.42, 0.72, ROAD_LEN),
-        new T.MeshStandardMaterial({ color: '#14112c', roughness: 0.35, metalness: 0.6 })
-      );
+      const rail = new T.Mesh(new T.BoxGeometry(0.42, 0.72, ROAD_LEN), railMat);
       rail.position.set(s * (ROAD_W / 2 + 0.2), 0.36, -ROAD_LEN / 2 + 22);
       scene.add(rail);
 
@@ -363,50 +373,46 @@
 
     // Overhead Neon Highway Portal Arches
     const arches = [];
+    const archCount = tv ? 5 : 8;
+    const archGap = tv ? 35 : 22;
     const archColors = ['#00f0ff', '#ff2d95', '#a855f7'];
-    for (let i = 0; i < 8; i++) {
-      const z = -i * 22;
+    const archTopGeo = new T.BoxGeometry(ROAD_W + 2.4, 0.22, 0.22);
+    const archPGeo = new T.BoxGeometry(0.24, 7.2, 0.24);
+    for (let i = 0; i < archCount; i++) {
       const g = new T.Group();
       const mat = new T.MeshBasicMaterial({ color: archColors[i % 3] });
-      const top = new T.Mesh(new T.BoxGeometry(ROAD_W + 2.4, 0.22, 0.22), mat);
-      top.position.set(0, 7.2, 0);
-      const pL = new T.Mesh(new T.BoxGeometry(0.24, 7.2, 0.24), mat);
-      pL.position.set(-ROAD_W / 2 - 1.1, 3.6, 0);
-      const pR = new T.Mesh(new T.BoxGeometry(0.24, 7.2, 0.24), mat);
-      pR.position.set(ROAD_W / 2 + 1.1, 3.6, 0);
+      const top = new T.Mesh(archTopGeo, mat); top.position.set(0, 7.2, 0);
+      const pL = new T.Mesh(archPGeo, mat); pL.position.set(-ROAD_W / 2 - 1.1, 3.6, 0);
+      const pR = new T.Mesh(archPGeo, mat); pR.position.set(ROAD_W / 2 + 1.1, 3.6, 0);
       g.add(top, pL, pR);
-      g.position.z = z;
+      g.position.z = -i * archGap;
       scene.add(g);
       arches.push(g);
     }
 
-    // Endless Cyber City Skyscrapers
+    // Endless Cyber City Skyscrapers (MeshBasicMaterial keeps lit windows vivid with zero lighting ALU!)
     const bTexes = [makeBuildingTex([0, 240, 255]), makeBuildingTex([255, 65, 165]), makeBuildingTex([160, 100, 255])];
+    const bMats = bTexes.map(tx => new T.MeshBasicMaterial({ map: tx }));
+    const bCount = tv ? 18 : 30;
+    const bStep = tv ? 10.6 : 6.2;
     const buildings = [];
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < bCount; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const w = 6 + Math.random() * 7;
       const d = 6 + Math.random() * 7;
       const h = 14 + Math.random() * 44;
-      const b = new T.Mesh(
-        new T.BoxGeometry(w, h, d),
-        new T.MeshStandardMaterial({
-          map: bTexes[i % bTexes.length],
-          roughness: 0.45, metalness: 0.4,
-          emissive: '#120826', emissiveIntensity: 0.65
-        })
-      );
+      const b = new T.Mesh(new T.BoxGeometry(w, h, d), bMats[i % bMats.length]);
       b.position.set(
         side * (ROAD_W / 2 + 8 + Math.random() * 24),
         h / 2 - 0.1,
-        -i * 5.6 + 15
+        -i * bStep + 15
       );
       scene.add(b);
       buildings.push(b);
     }
 
     // Slanted Cyber Rain Streaks
-    const rainCount = 240;
+    const rainCount = tv ? 60 : 180;
     const rainPos = new Float32Array(rainCount * 3);
     for (let i = 0; i < rainCount; i++) {
       rainPos[i * 3] = (Math.random() - 0.5) * 32;
@@ -421,9 +427,10 @@
 
     // Skid mark trail pool
     const skidPool = [];
+    const skidCount = tv ? 22 : 56;
     const skidGeo = new T.PlaneGeometry(0.18, 1.3);
     const skidMat = new T.MeshBasicMaterial({ color: '#00f0ff', transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false });
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < skidCount; i++) {
       const m = new T.Mesh(skidGeo, skidMat);
       m.rotation.x = -Math.PI / 2;
       m.position.y = -5;
@@ -434,10 +441,10 @@
 
     // Player Car
     let themeIdx = Math.max(0, THEMES.findIndex(t => t.id === store.get('cd_theme', 'cyan')));
-    const player = buildPlayerCar(T, THEMES[themeIdx]);
+    const player = buildPlayerCar(T, THEMES[themeIdx], tv);
     scene.add(player);
 
-    const particles = N3D.createParticles(scene, 260, 0.34);
+    const particles = N3D.createParticles(scene, tv ? 72 : 200, 0.34);
     const padTex = makeBoostPadTex();
 
     // Dynamic Game Entities
@@ -449,9 +456,9 @@
     const padMat = new T.MeshBasicMaterial({ map: padTex, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
 
     const G = {
-      renderer, scene, camera, container, player, particles,
+      renderer, scaler, trafficCache, scene, camera, container, player, particles,
       mode: 'menu', // 'menu' | 'play' | 'pause' | 'over'
-      alive: true, raf: 0, lastNow: 0,
+      alive: true, raf: 0, lastNow: 0, lastHudAt: 0,
       px: 0, pvx: 0,
       speed: 36, targetBase: 36, maxSpeed: 36,
       dist: 0, score: 0, best: store.get('cd_best', 0), bestDist: store.get('cd_bdist', 0),
@@ -510,7 +517,7 @@
       const order = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, Math.min(3, count));
       order.forEach(laneIdx => {
         const kind = Math.random() < 0.22 ? 1 : Math.random() < 0.52 ? 2 : 0;
-        const m = buildTrafficCar(T, kind);
+        const m = buildTrafficCar(T, kind, trafficCache);
         const z = -125 - Math.random() * 28;
         m.position.set(LANES[laneIdx], 0, z);
         scene.add(m);
@@ -570,6 +577,7 @@
       if (!G.lastNow) G.lastNow = now;
       const dt = Math.min(0.05, (now - G.lastNow) / 1000);
       G.lastNow = now;
+      scaler.tick(dt);
       N3D.fitRenderer(renderer, camera, container);
 
       const tSec = now * 0.001;
@@ -579,11 +587,11 @@
       roadTex.offset.y -= activeSpd * dt * 0.039;
       arches.forEach(a => {
         a.position.z += activeSpd * dt;
-        if (a.position.z > 18) a.position.z -= 8 * 22;
+        if (a.position.z > 18) a.position.z -= archCount * archGap;
       });
       buildings.forEach(b => {
         b.position.z += activeSpd * dt * 0.9;
-        if (b.position.z > 24) b.position.z -= 34 * 5.6;
+        if (b.position.z > 24) b.position.z -= bCount * bStep;
       });
 
       // Rain streaks
@@ -782,7 +790,7 @@
 
       particles.update(dt);
       renderer.render(scene, camera);
-      ui.updateHUD(G);
+      if (now - G.lastHudAt > 80) { G.lastHudAt = now; ui.updateHUD(G); }
     }
 
     G.applyTheme = applyTheme;

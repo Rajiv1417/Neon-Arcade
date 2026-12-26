@@ -89,6 +89,7 @@ function tvAfter() { $('#vPlay').classList.toggle('tbl', !$('.bg', $('#vPlay')))
 function tvScope() { const o = $$('.ov').pop(); if (o) return o; if (curView === 'play') return $('.ovl', $('#vPlay')); return $('#v' + curView[0].toUpperCase() + curView.slice(1)) }
 const tvItems = el => el ? $$('button', el).filter(b => !b.disabled && b.offsetWidth) : [];
 function tvFocus() {
+  if (curView === 'play' && S.G?.solo) return;
   const el = tvScope(), L = tvItems(el); if (!L.length || L.includes(document.activeElement)) return;
   (L.find(b => b.dataset.g && b.dataset.g === tvLast) || L.find(b => b.classList.contains('pri')) || L[0]).focus({ preventScroll: false });
 }

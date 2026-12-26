@@ -402,7 +402,8 @@
   }
 
   function makeBallTex(colorHex) {
-    return N3D.canvasTex(512, 256, (g, w, h) => {
+    const tv = N3D.isTv();
+    return N3D.canvasTex(tv ? 256 : 512, tv ? 128 : 256, (g, w, h) => {
       g.fillStyle = '#0f1224';
       g.fillRect(0, 0, w, h);
       const gr = g.createLinearGradient(0, 0, w, h);
@@ -414,108 +415,105 @@
 
       // Swirling metallic ribbons so spin looks super visible
       g.strokeStyle = 'rgba(255,255,255,0.72)';
-      g.lineWidth = 10;
+      g.lineWidth = w * 0.02;
       for (let i = 0; i < 3; i++) {
         g.beginPath();
         for (let x = 0; x <= w; x += 8) {
-          const y = h * (0.25 + i * 0.25) + Math.sin(x / w * Math.PI * 4 + i * 1.4) * 28;
+          const y = h * (0.25 + i * 0.25) + Math.sin(x / w * Math.PI * 4 + i * 1.4) * (h * 0.11);
           if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
         }
         g.stroke();
       }
       g.strokeStyle = colorHex;
-      g.lineWidth = 24;
+      g.lineWidth = h * 0.095;
       g.beginPath();
       g.moveTo(0, h * 0.5);
       g.lineTo(w, h * 0.5);
       g.stroke();
       // Finger holes
       g.fillStyle = '#05060d';
-      [[w * 0.5, h * 0.28, 11], [w * 0.45, h * 0.18, 9], [w * 0.55, h * 0.18, 9]].forEach(([x, y, r]) => {
+      [[w * 0.5, h * 0.28, w * 0.021], [w * 0.45, h * 0.18, w * 0.017], [w * 0.55, h * 0.18, w * 0.017]].forEach(([x, y, r]) => {
         g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       });
     });
   }
 
   function makePinTex() {
-    return N3D.canvasTex(256, 256, (g, w, h) => {
+    return N3D.canvasTex(128, 128, (g, w, h) => {
       g.fillStyle = '#f8f9ff';
       g.fillRect(0, 0, w, h);
-      // Classic glowing neon red/magenta neck stripes
       g.fillStyle = '#ff1f5a';
       g.fillRect(0, h * 0.28, w, h * 0.065);
       g.fillRect(0, h * 0.39, w, h * 0.055);
-      // Subtle cyan rim accent near base
       g.fillStyle = '#00e5ff';
       g.fillRect(0, h * 0.88, w, h * 0.025);
     });
   }
 
   function makeSignTex() {
-    return N3D.canvasTex(1024, 256, (g, w, h) => {
+    const tv = N3D.isTv();
+    return N3D.canvasTex(tv ? 512 : 1024, tv ? 128 : 256, (g, w, h) => {
       g.fillStyle = '#08061c';
       g.fillRect(0, 0, w, h);
       g.strokeStyle = '#ff2d95';
-      g.lineWidth = 10;
+      g.lineWidth = w * 0.01;
       g.shadowColor = '#ff2d95';
-      g.shadowBlur = 24;
-      g.strokeRect(18, 18, w - 36, h - 36);
-      g.font = '900 108px Baloo, Inter, sans-serif';
+      g.shadowBlur = w * 0.022;
+      g.strokeRect(w * 0.02, h * 0.07, w * 0.96, h * 0.86);
+      g.font = `900 ${Math.round(h * 0.44)}px Baloo, Inter, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.shadowColor = '#00f0ff';
-      g.shadowBlur = 32;
+      g.shadowBlur = w * 0.03;
       g.fillStyle = '#d8ffff';
-      g.fillText('NEON BOWL', w / 2, h / 2 + 6);
+      g.fillText('NEON BOWL', w / 2, h / 2 + 3);
     });
   }
 
   function init3D(canvas, container) {
     const T = window.THREE;
-    const renderer = N3D.createRenderer(canvas, { exposure: 1.24, maxDpr: 2 });
+    const renderer = N3D.createRenderer(canvas, { exposure: 1.24, maxDpr: 1.5 });
+    const tv = renderer._tv;
+    const scaler = N3D.createScaler(renderer);
     const scene = new T.Scene();
     scene.background = new T.Color('#070516');
-    scene.fog = new T.FogExp2('#070516', 0.024);
+    scene.fog = new T.FogExp2('#070516', tv ? 0.022 : 0.024);
 
-    const camera = new T.PerspectiveCamera(50, 1, 0.1, 100);
+    const camera = new T.PerspectiveCamera(50, 1, 0.1, 80);
     camera.position.set(0, 2.2, 4.9);
     camera.lookAt(0, 0.35, -14);
 
-    // Lighting
-    const amb = new T.AmbientLight('#443377', 1.15);
-    scene.add(amb);
-    const hemi = new T.HemisphereLight('#00e5ff', '#ff2d95', 0.85);
+    // Lightweight lighting (2 lights on TV vs 4 on mobile/desktop — huge GPU speedup)
+    const hemi = new T.HemisphereLight('#00e5ff', '#ff2d95', tv ? 1.15 : 0.9);
     scene.add(hemi);
-    const key = new T.DirectionalLight('#ffffff', 1.05);
-    key.position.set(4, 10, 6);
+    const key = new T.DirectionalLight('#ffffff', tv ? 1.45 : 1.15);
+    key.position.set(2, 10, 6);
     scene.add(key);
-    const pinSpot = new T.SpotLight('#ffffff', 3.4, 30, Math.PI / 4.2, 0.55, 1.2);
-    pinSpot.position.set(0, 5.2, -13.5);
-    pinSpot.target.position.set(0, 0.2, -18.2);
-    scene.add(pinSpot, pinSpot.target);
+    if (!tv) {
+      const neonCyan = new T.PointLight('#00f0ff', 1.8, 20);
+      neonCyan.position.set(-2.2, 2.6, -8);
+      scene.add(neonCyan);
+      const neonPink = new T.PointLight('#ff2d95', 1.8, 20);
+      neonPink.position.set(2.2, 2.6, -15);
+      scene.add(neonPink);
+    }
 
-    const neonCyan = new T.PointLight('#00f0ff', 2.0, 20);
-    neonCyan.position.set(-2.2, 2.6, -8);
-    scene.add(neonCyan);
-    const neonPink = new T.PointLight('#ff2d95', 2.0, 20);
-    neonPink.position.set(2.2, 2.6, -15);
-    scene.add(neonPink);
-
-    // Under-lane reflection backdrop (fakes crisp mirror reflection on glossy waxed lane)
+    // Under-lane reflection backdrop (shown on phone/desktop; hidden on TV to cut GPU fillrate in half)
     const reflGroup = new T.Group();
     reflGroup.scale.y = -1;
     reflGroup.position.y = -0.02;
+    reflGroup.visible = !tv;
     scene.add(reflGroup);
 
-    // Glossy semi-transparent bowling lane surface
+    // Glossy bowling lane surface (Phong specular is far faster than PBR Standard on TV GPUs)
     const laneLen = 24.5;
     const laneGeo = new T.PlaneGeometry(LANE_HALF * 2, laneLen);
-    const laneMat = new T.MeshStandardMaterial({
+    const laneMat = new T.MeshPhongMaterial({
       map: makeLaneTex(),
-      roughness: 0.14,
-      metalness: 0.38,
-      transparent: true,
-      opacity: 0.78
+      shininess: 95,
+      specular: '#5588aa',
+      transparent: !tv,
+      opacity: tv ? 1.0 : 0.78
     });
     const laneMesh = new T.Mesh(laneGeo, laneMat);
     laneMesh.rotation.x = -Math.PI / 2;
@@ -532,27 +530,24 @@
     scene.add(floorBack);
 
     // Gutters
-    const gutMat = new T.MeshStandardMaterial({ color: '#100c22', roughness: 0.25, metalness: 0.7 });
+    const gutMat = new T.MeshLambertMaterial({ color: '#100c22' });
+    const gutSeg = tv ? 8 : 12;
     [-1, 1].forEach(s => {
-      const gut = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, laneLen, 14, 1, true, Math.PI, Math.PI), gutMat);
+      const gut = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, laneLen, gutSeg, 1, true, Math.PI, Math.PI), gutMat);
       gut.rotation.z = Math.PI / 2;
       gut.rotation.y = Math.PI / 2;
       gut.position.set(s * GUTTER_X, 0.01, -laneLen / 2 + 4.2);
       scene.add(gut);
 
-      // Glowing neon gutter LED rail
       const ledMat = new T.MeshBasicMaterial({ color: s < 0 ? '#00f0ff' : '#ff2d95' });
       const rail = new T.Mesh(new T.BoxGeometry(0.05, 0.05, laneLen), ledMat);
       rail.position.set(s * (LANE_HALF + 0.025), 0.03, -laneLen / 2 + 4.2);
       scene.add(rail);
+      reflGroup.add(rail.clone());
 
-      const railR = rail.clone();
-      reflGroup.add(railR);
-
-      // Outer bumper wall & side lane mirror panel
       const wall = new T.Mesh(
         new T.BoxGeometry(0.14, 0.36, laneLen),
-        new T.MeshStandardMaterial({ color: '#171230', roughness: 0.22, metalness: 0.65, emissive: s < 0 ? '#002233' : '#330022' })
+        new T.MeshLambertMaterial({ color: '#171230', emissive: s < 0 ? '#002233' : '#330022' })
       );
       wall.position.set(s * 1.38, 0.18, -laneLen / 2 + 4.2);
       scene.add(wall);
@@ -561,15 +556,18 @@
     // Neon Ceiling Arches (receding perspective portals)
     const archMats = [];
     const archColors = ['#00f0ff', '#7c3aed', '#ff2d95'];
-    for (let i = 0; i < 9; i++) {
-      const z = 1.5 - i * 2.75;
+    const archCount = tv ? 6 : 9;
+    const archStep = tv ? 4.0 : 2.75;
+    const archGeo = new T.TorusGeometry(2.85, 0.048, tv ? 5 : 8, tv ? 22 : 36, Math.PI);
+    for (let i = 0; i < archCount; i++) {
+      const z = 1.5 - i * archStep;
       const mat = new T.MeshBasicMaterial({ color: archColors[i % 3] });
       archMats.push(mat);
-      const arch = new T.Mesh(new T.TorusGeometry(2.85, 0.048, 8, 42, Math.PI), mat);
+      const arch = new T.Mesh(archGeo, mat);
       arch.position.set(0, 0.6, z);
       scene.add(arch);
 
-      const archR = new T.Mesh(arch.geometry, mat);
+      const archR = new T.Mesh(archGeo, mat);
       archR.position.set(0, 0.6, z);
       reflGroup.add(archR);
     }
@@ -577,7 +575,7 @@
     // Back Pinsetter Masking Unit + Neon Marquee
     const hood = new T.Mesh(
       new T.BoxGeometry(5.8, 3.2, 0.4),
-      new T.MeshStandardMaterial({ color: '#0d0924', roughness: 0.4, metalness: 0.5 })
+      new T.MeshBasicMaterial({ color: '#0d0924' })
     );
     hood.position.set(0, 2.3, -19.2);
     scene.add(hood);
@@ -587,14 +585,14 @@
     sign.position.set(0, 2.45, -18.96);
     scene.add(sign);
 
-    const signR = new T.Mesh(new T.PlaneGeometry(4.3, 1.08), new T.MeshBasicMaterial({ map: signMat.map, transparent: true, opacity: 0.55 }));
+    const signR = new T.Mesh(new T.PlaneGeometry(4.3, 1.08), new T.MeshBasicMaterial({ map: signMat.map, transparent: true, opacity: 0.48 }));
     signR.position.set(0, 2.45, -18.96);
     reflGroup.add(signR);
 
     // Pin deck back wall (dark velvet pit)
     const pitBack = new T.Mesh(
       new T.BoxGeometry(4.8, 2.4, 0.3),
-      new T.MeshStandardMaterial({ color: '#050311', roughness: 0.9 })
+      new T.MeshBasicMaterial({ color: '#050311' })
     );
     pitBack.position.set(0, 0.6, -21.2);
     scene.add(pitBack);
@@ -603,7 +601,7 @@
     [-1, 1].forEach(s => {
       const kb = new T.Mesh(
         new T.BoxGeometry(0.14, 1.1, 4.2),
-        new T.MeshStandardMaterial({ color: '#1b143b', roughness: 0.35, metalness: 0.5, emissive: '#120829' })
+        new T.MeshBasicMaterial({ color: '#1b143b' })
       );
       kb.position.set(s * 1.38, 0.5, -18.9);
       scene.add(kb);
@@ -615,15 +613,15 @@
       [0.088, 0.29], [0.056, 0.37], [0.052, 0.42], [0.068, 0.49],
       [0.054, 0.545], [0.001, 0.56]
     ].map(([r, y]) => new T.Vector2(r, y));
-    const pinGeo = new T.LatheGeometry(pts, 18);
-    const pinMat = new T.MeshStandardMaterial({
+    const pinGeo = new T.LatheGeometry(pts, tv ? 10 : 16);
+    const pinMat = new T.MeshPhongMaterial({
       map: makePinTex(),
-      roughness: 0.16,
-      metalness: 0.08,
-      emissive: '#1a1a2e',
-      emissiveIntensity: 0.35
+      shininess: 80,
+      specular: '#ffffff',
+      emissive: '#222238',
+      emissiveIntensity: 0.38
     });
-    const pinReflMat = new T.MeshBasicMaterial({ color: '#ccd6ff', transparent: true, opacity: 0.32 });
+    const pinReflMat = new T.MeshBasicMaterial({ color: '#ccd6ff', transparent: true, opacity: 0.30 });
 
     const pinMeshes = [], pinRefls = [];
     for (let i = 0; i < 10; i++) {
@@ -639,19 +637,19 @@
     }
 
     // Bowling Ball & its reflection
-    const ballGeo = new T.SphereGeometry(RB, 28, 22);
-    const ballMat = new T.MeshStandardMaterial({
+    const ballGeo = new T.SphereGeometry(RB, tv ? 16 : 24, tv ? 12 : 18);
+    const ballMat = new T.MeshPhongMaterial({
       map: makeBallTex(BALL_COLORS[0]),
-      roughness: 0.11,
-      metalness: 0.48,
+      shininess: 110,
+      specular: '#ffffff',
       emissive: BALL_COLORS[0],
-      emissiveIntensity: 0.12
+      emissiveIntensity: 0.16
     });
     const ballMesh = new T.Mesh(ballGeo, ballMat);
     ballMesh.position.set(0, RB, 0.4);
     scene.add(ballMesh);
 
-    const ballReflMat = new T.MeshBasicMaterial({ color: BALL_COLORS[0], transparent: true, opacity: 0.36 });
+    const ballReflMat = new T.MeshBasicMaterial({ color: BALL_COLORS[0], transparent: true, opacity: 0.34 });
     const ballRefl = new T.Mesh(ballGeo, ballReflMat);
     reflGroup.add(ballRefl);
 
@@ -665,12 +663,12 @@
 
     // Curved Aim / Hook Guide Dots
     const aimDots = [];
-    const dotGeo = new T.CircleGeometry(0.052, 12);
-    for (let i = 0; i < 20; i++) {
+    const dotGeo = new T.CircleGeometry(0.052, 8);
+    for (let i = 0; i < (tv ? 14 : 20); i++) {
       const m = new T.MeshBasicMaterial({
         color: '#00f0ff',
         transparent: true,
-        opacity: Math.max(0.18, 0.92 - i * 0.036),
+        opacity: Math.max(0.22, 0.92 - i * 0.045),
         blending: T.AdditiveBlending,
         depthWrite: false
       });
@@ -683,15 +681,15 @@
 
     // Strike Shockwave Ring
     const ringMat = new T.MeshBasicMaterial({ color: '#00f0ff', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
-    const shockRing = new T.Mesh(new T.TorusGeometry(0.3, 0.05, 8, 40), ringMat);
+    const shockRing = new T.Mesh(new T.TorusGeometry(0.3, 0.05, 6, tv ? 22 : 36), ringMat);
     shockRing.rotation.x = Math.PI / 2;
     shockRing.position.set(0, 0.14, PIN_Z0 - 0.5);
     scene.add(shockRing);
 
-    const particles = N3D.createParticles(scene, 240, 0.32);
+    const particles = N3D.createParticles(scene, tv ? 75 : 180, 0.32);
 
     const state = {
-      renderer, scene, camera, container,
+      renderer, scaler, scene, camera, container,
       archMats, pinMeshes, pinRefls, ballMesh, ballRefl, ballGlow, ballMat, ballReflMat,
       aimDots, shockRing, ringMat, particles,
       ballColorIdx: -1,
@@ -783,6 +781,7 @@
       if (!state.lastNow) state.lastNow = now;
       const rawDt = Math.min(0.05, (now - state.lastNow) / 1000);
       state.lastNow = now;
+      state.scaler.tick(rawDt);
       N3D.fitRenderer(state.renderer, state.camera, state.container);
 
       const tSec = now * 0.001;

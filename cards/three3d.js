@@ -1,7 +1,14 @@
-/* Neon Arcade — shared Three.js loader, procedural textures, particle pool, and safe cleanup */
+/* Neon Arcade — shared Three.js loader, TV-optimized renderer, auto-FPS scaler, textures, particle pool, cleanup */
 'use strict';
 const N3D = (() => {
   let _loading = null;
+
+  function isTv() {
+    if (typeof TV !== 'undefined' && TV) return true;
+    if (typeof document !== 'undefined' && document.body?.classList?.contains('tv')) return true;
+    const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+    return /AFT|Android TV|GoogleTV|SMART-TV|SmartTV|BRAVIA|Hisense|TCL|SHIELD|Web0S|Tizen/i.test(ua);
+  }
 
   function load() {
     if (window.THREE) return Promise.resolve(window.THREE);
@@ -19,34 +26,72 @@ const N3D = (() => {
 
   function createRenderer(canvas, opts = {}) {
     const T = window.THREE;
+    const tv = isTv();
     const renderer = new T.WebGLRenderer({
       canvas,
-      antialias: opts.antialias !== false,
+      antialias: tv ? false : (opts.antialias !== false),
       powerPreference: 'high-performance',
       alpha: !!opts.alpha,
+      stencil: false,
+      precision: tv ? 'mediump' : 'highp',
       preserveDrawingBuffer: false
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2));
+    renderer._tv = tv;
+    renderer._scale = tv ? 0.62 : 1.0;
+    renderer._maxW = tv ? 960 : 1600;
+    renderer._size = new T.Vector2();
+    const baseDpr = tv ? 1 : Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.5);
+    renderer.setPixelRatio(baseDpr);
     renderer.outputEncoding = T.sRGBEncoding;
-    renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = opts.exposure ?? 1.18;
-    renderer.shadowMap.enabled = !!opts.shadows;
-    if (opts.shadows) renderer.shadowMap.type = T.PCFSoftShadowMap;
+    // Skip expensive per-fragment ACES tone-mapping shader on low-power TV GPUs
+    renderer.toneMapping = tv ? T.NoToneMapping : T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = tv ? 1.0 : (opts.exposure ?? 1.18);
+    renderer.shadowMap.enabled = !tv && !!opts.shadows;
+    if (renderer.shadowMap.enabled) renderer.shadowMap.type = T.PCFSoftShadowMap;
     return renderer;
   }
 
   function fitRenderer(renderer, camera, container) {
     if (!renderer || !camera || !container) return { w: 1, h: 1 };
-    const T = window.THREE;
-    const w = Math.max(1, Math.floor(container.clientWidth));
-    const h = Math.max(1, Math.floor(container.clientHeight));
-    const cur = renderer.getSize(new T.Vector2());
-    if (cur.x !== w || cur.y !== h) {
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
+    const cw = Math.max(1, Math.floor(container.clientWidth));
+    const ch = Math.max(1, Math.floor(container.clientHeight));
+    const scale = renderer._scale || 1;
+    const maxW = renderer._maxW || 1600;
+    let rw = Math.max(240, Math.round(cw * scale));
+    let rh = Math.max(160, Math.round(ch * scale));
+    if (rw > maxW) {
+      const k = maxW / rw;
+      rw = maxW;
+      rh = Math.max(160, Math.round(rh * k));
+    }
+    const cur = renderer.getSize(renderer._size);
+    if (cur.x !== rw || cur.y !== rh) {
+      renderer.setSize(rw, rh, false);
+      camera.aspect = cw / ch;
       camera.updateProjectionMatrix();
     }
-    return { w, h };
+    return { w: rw, h: rh };
+  }
+
+  /* Monitors rolling frame times and silently lowers internal render resolution if GPU struggles */
+  function createScaler(renderer) {
+    let frames = 0, sumDt = 0, cooldown = 1.6;
+    const minScale = renderer._tv ? 0.42 : 0.55;
+    return {
+      tick(dt) {
+        if (cooldown > 0) { cooldown -= dt; return; }
+        frames++;
+        sumDt += dt;
+        if (frames < 28 && sumDt < 1.2) return;
+        const avgMs = (sumDt / Math.max(1, frames)) * 1000;
+        frames = 0; sumDt = 0;
+        if (avgMs > 30 && renderer._scale > minScale) {
+          renderer._scale = Math.max(minScale, +(renderer._scale - 0.12).toFixed(2));
+          renderer._maxW = Math.max(640, Math.round(renderer._maxW * 0.85));
+          cooldown = 1.4;
+        }
+      }
+    };
   }
 
   function canvasTex(w, h, draw, o = {}) {
@@ -63,20 +108,22 @@ const N3D = (() => {
     } else if (o.clamp) {
       tex.wrapS = tex.wrapT = T.ClampToEdgeWrapping;
     }
-    if (o.aniso) tex.anisotropy = o.aniso;
+    if (o.aniso && !isTv()) tex.anisotropy = o.aniso;
+    tex.generateMipmaps = !isTv() || !!o.repeat;
     tex.needsUpdate = true;
     return tex;
   }
 
   function glowTex(inner = '#ffffff', mid = 'rgba(0,255,255,0.45)', outer = 'rgba(0,255,255,0)') {
-    return canvasTex(128, 128, (g, w, h) => {
+    const sz = isTv() ? 64 : 128;
+    return canvasTex(sz, sz, (g, w) => {
       const r = w / 2;
       const gr = g.createRadialGradient(r, r, 0, r, r, r);
       gr.addColorStop(0, inner);
       gr.addColorStop(0.28, mid);
       gr.addColorStop(1, outer);
       g.fillStyle = gr;
-      g.fillRect(0, 0, w, h);
+      g.fillRect(0, 0, w, w);
     });
   }
 
@@ -122,7 +169,8 @@ const N3D = (() => {
         life[i] = duration; maxL[i] = duration; grav[i] = g;
       },
       burst(x, y, z, count, colors, speed = 6, duration = 0.85, g = -9.8) {
-        for (let k = 0; k < count; k++) {
+        const n = isTv() ? Math.max(4, Math.round(count * 0.45)) : count;
+        for (let k = 0; k < n; k++) {
           const th = Math.random() * Math.PI * 2;
           const ph = Math.random() * Math.PI * 0.75;
           const sp = speed * (0.35 + Math.random() * 0.95);
@@ -192,5 +240,5 @@ const N3D = (() => {
     }
   }
 
-  return { load, createRenderer, fitRenderer, canvasTex, glowTex, createParticles, dispose };
+  return { isTv, load, createRenderer, fitRenderer, createScaler, canvasTex, glowTex, createParticles, dispose };
 })();
