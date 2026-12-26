@@ -6,6 +6,7 @@ const APK = 'https://github.com/Rajiv1417/Neon-Arcade/releases/latest/download/N
 const REPO = 'https://github.com/Rajiv1417/Neon-Arcade';
 const MAX_ROOM = 8;
 const SECTIONS = [
+  ['3D Arcade', 'g2', ['bowling', 'cyberdrift']],
   ['Board games', 'g2', ['nagarseth', 'chess', 'ludo', 'carrom', 'snakes']],
   ['Card games', 'g2', ['teenpatti', 'callbreak']],
   ['Solitaire', 'g3', ['klondike', 'freecell', 'spider']],
@@ -357,7 +358,7 @@ function renderSettings() {
 /* ---------- cleanup / back ---------- */
 function cleanupGame() {
   clearTimeout(S.timer);
-  if (S.G?.solo && S.G.unmount) S.G.unmount();
+  if (S.G?.unmount) S.G.unmount();
   Object.assign(S, { mode: null, st: null, cids: {}, view: null, prev: null, timer: null, net: null });
   $('#vPlay').innerHTML = '';
 }

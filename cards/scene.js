@@ -51,9 +51,11 @@ const SCENES = {
   callbreak: () => `${jaali('#cfe0ff', .1)},radial-gradient(circle at 50% 40%,#43589c,#232f66)`,
   klondike: () => `${jaali('#0e5a3c', .1)},linear-gradient(#d3efdf,#9fd4b8)`,
   freecell: () => `${jaali('#125b94', .1)},linear-gradient(#d5ecfa,#a3cfec)`,
-  spider: () => `${jaali('#4b2a7a', .1)},linear-gradient(#e6daf8,#c2abe8)`
+  spider: () => `${jaali('#4b2a7a', .1)},linear-gradient(#e6daf8,#c2abe8)`,
+  bowling: () => `radial-gradient(circle at 50% 25%,#1b0e4a,#070516)`,
+  cyberdrift: () => `radial-gradient(circle at 50% 20%,#2d0a5e,#090421)`
 };
-const DARKS = ['teenpatti', 'callbreak'];
+const DARKS = ['teenpatti', 'callbreak', 'bowling', 'cyberdrift'];
 const _sc = {};
 function setScene(id) { const a = $('#app'), f = SCENES[id]; a.classList.toggle('scene', !!f); a.classList.toggle('dk', DARKS.includes(id)); a.style.background = f ? (_sc[id] = _sc[id] || (id === 'dots' || f().startsWith('url') && f().includes('gradient(') ? f() : f() + ' center bottom/cover no-repeat')) : '' }
 const TEX = { '--oak': wood('#8a4f28', '#3a1a08', '.012 .22', 3), '--maple': wood('#f0d5a4', '#a0672c', '.012 .16', 8, .22), '--teak': wood('#ab7040', '#4a2410', '.012 .16', 5, .34), '--felt': cloth('#1c7a58', .5) };

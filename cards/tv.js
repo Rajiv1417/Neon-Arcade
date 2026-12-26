@@ -24,12 +24,21 @@ function tvBoot() {
   const s = document.createElement('div'); s.id = 'tvSide'; $('#app').appendChild(s);
   addEventListener('keydown', tvKey);
   setInterval(tvFocus, 350);
-  tvOpen(); tvHome(); setTimeout(sndWarm, 1200); // a remote control never sends a tap
+  const cg = CB && GAMES[CBQ.get('game')];
+  if (!cg?.solo) tvOpen();
+  tvHome(); setTimeout(sndWarm, 1200); // a remote control never sends a tap
 }
 
 /* ---------- lobby ---------- */
 function tvHome() {
-  if (CB && GAMES[CBQ.get('game')]) { tvStart(GAMES[CBQ.get('game')]); return }
+  const cg = CB && GAMES[CBQ.get('game')];
+  if (cg) {
+    if (cg.solo) {
+      if (S.mode === 'solo' && S.G === cg && curView === 'play') return;
+      cleanupGame(); S.G = cg; S.mode = 'solo'; setView('play', false); cg.mount($('#vPlay')); return;
+    }
+    tvStart(cg); return
+  }
   const ok = R.ready, boss1 = R.members[0];
   $('#vHome').innerHTML = `<div class="tvh"><div class="tvj">
       <div class="tvt">Neon Arcade</div>
@@ -90,14 +99,16 @@ function tvMove(dx, dy) {
   if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); sfx('tap') }
 }
 function tvKey(e) {
+  if (['Escape', 'Backspace', 'GoBack', 'BrowserBack'].includes(e.key)) { e.preventDefault(); tvBack(); return }
+  if (curView === 'play' && S.G?.solo) return; // let solo arcade games (e.g. Cyber Drift) handle arrow/OK keys directly
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (d) { e.preventDefault(); tvMove(...d) }
-  else if (['Escape', 'Backspace', 'GoBack', 'BrowserBack'].includes(e.key)) { e.preventDefault(); tvBack() }
   else if (e.key === 'Enter' && !tvItems(tvScope()).includes(document.activeElement)) tvFocus();
 }
 /* Back on the remote. Returns false when CouchBox should close this screen. */
 function tvBack() {
   const o = $$('.ov').pop(); if (o) { $('[data-i="0"]', o)?.click(); return true }
+  if (curView === 'play' && S.G?.solo && CB) { cleanupGame(); leaveRoom(true); return false }
   if (curView === 'play') {
     modal({ title: 'Game band karein?', html: CB ? 'Sabke liye game band ho jayega.' : 'Sab log room mein wapas aa jayenge. Room code wahi rahega.', buttons: [{ label: 'Khelte raho', pri: true }, { label: 'Game band karo', cls: 'red' }] }).then(r => { if (r === 1 && R.game) { endRoomGame(); setView('home', false) } });
     return true;
