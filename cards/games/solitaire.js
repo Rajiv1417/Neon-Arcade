@@ -15,9 +15,24 @@
     /* ----- layout ----- */
     let L = {};
     function layout() {
-      const W = Math.min(board.clientWidth, 1000), H = board.clientHeight, cols = def.cols;
-      const gap = Math.max(3, W * .012), cw = Math.floor((W - gap * (cols + 1)) / cols), ch = cw * 1.42;
-      L = { W, H, gap, cw, ch, x0: (board.clientWidth - W) / 2, col: i => (board.clientWidth - W) / 2 + gap + i * (cw + gap), top: gap, tabY: gap * 2 + ch + gap };
+      const bw = board.clientWidth, bh = board.clientHeight;
+      const W = Math.min(bw, 1000), H = bh;
+      const side = def.id === 'spider' && H < 380 && W >= H * 1.9;
+      const slots = side ? def.cols + 2 : def.cols;
+      const gap = Math.max(3, Math.min(8, Math.round(W * .009)));
+      const cwW = Math.floor((W - gap * (slots + 1)) / slots);
+      const cwH = side
+        ? Math.floor((H - gap * 2 - 8) / (1.42 * 2.15))
+        : Math.floor((H - gap * 4 - 8) / (1.42 * 2.85));
+      const cw = Math.max(24, Math.min(cwW, cwH)), ch = cw * 1.42;
+      const usedW = cw * slots + gap * (slots + 1);
+      const x0 = Math.max(0, (bw - usedW) / 2);
+      L = {
+        W: usedW, H, gap, cw, ch, x0, side,
+        col: i => x0 + gap + i * (cw + gap),
+        top: gap,
+        tabY: side ? gap : gap * 2 + ch + gap
+      };
     }
     function pilePos(id) { return def.pos(id, L) }
     function draw() {
@@ -44,7 +59,7 @@
     function offsets(id) {
       const p = P(id), pos = pilePos(id), out = [];
       if (pos.fan === 'down') {
-        const avail = L.H - pos.y - L.ch - 6;
+        const avail = Math.max(0, L.H - pos.y - L.ch - 6);
         let down = L.ch * .11, up = L.ch * .27;
         const nd = p.filter(o => !o.up).length, nu = p.length - nd - 1;
         const need = nd * down + Math.max(0, nu) * up;
@@ -125,7 +140,7 @@
       mount(root) {
         el = root;
         const opt = store.get(def.id + '_opt', def.optDef);
-        root.innerHTML = `<div class="game"><div style="display:flex;gap:6px;align-items:center;justify-content:center;padding:6px 8px;flex-wrap:wrap;font-size:12px;font-weight:800">
+        root.innerHTML = `<div class="game"><div class="solbar">
           <button class="btn sm pri" id="solN">New</button><button class="btn sm" id="solU">Undo</button><button class="btn sm gold" id="solAuto">Auto-finish</button>
           ${def.opts ? def.opts.map(([v, l]) => `<button class="chip ${JSON.stringify(opt) === JSON.stringify(v) ? 'on' : ''}" data-so='${JSON.stringify(v)}'>${l}</button>`).join('') : ''}
           <span class="mut"><span id="solT">0:00</span> · Moves <span id="solM">0</span></span></div>
@@ -258,6 +273,11 @@
       return { piles, extra: { done: 0 } };
     },
     pos(id, L) {
+      if (L.side) {
+        if (id === 'done') return { x: L.col(0), y: L.top, label: '♛' };
+        if (id === 'stock') return { x: L.col(11), y: L.top, label: '＋' };
+        return { x: L.col(1 + +id[1]), y: L.tabY, fan: 'down' };
+      }
       if (id === 'stock') return { x: L.col(9), y: L.top, label: '＋' };
       if (id === 'done') return { x: L.col(0), y: L.top, label: '♛' };
       return { x: L.col(+id[1]), y: L.tabY, fan: 'down' };
