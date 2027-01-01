@@ -76,7 +76,7 @@ jobs:
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs NeonArcade.apk | grep -i "SHA-256" || true
 
       - uses: actions/upload-artifact@v4
-        with: { name: NeonArcade-apk, path: NeonArcade.apk }
+        with: { name: NeonArcade-apk, path: NeonArcade.apk, retention-days: 7 }
 
       - name: Publish release (main branch)
         if: github.ref == 'refs/heads/main'
